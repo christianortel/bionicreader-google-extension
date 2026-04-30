@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AnchorRead Settings</title>
+    <link rel="stylesheet" href="options.css">
+  </head>
+  <body>
+    <header class="page-header">
+      <div class="brand-mark" aria-hidden="true">A</div>
+      <div>
+        <h1>AnchorRead Settings</h1>
+        <p>A privacy-first focus-reading layer that makes long web pages feel cleaner, calmer, and easier to follow.</p>
+      </div>
+    </header>
+
+    <main class="settings-layout">
+      <section class="panel">
+        <h2>General</h2>
+        <label class="toggle"><input id="extensionEnabled" type="checkbox"> Extension enabled by default</label>
+        <label class="toggle"><input id="readerModePreferred" type="checkbox"> Prefer Reader Mode</label>
+        <label class="toggle"><input id="progressBarEnabled" type="checkbox"> Show reading progress</label>
+        <label class="toggle"><input id="readerRulerEnabled" type="checkbox"> Enable reading ruler</label>
+      </section>
+
+      <section class="panel">
+        <h2>Anchor Style</h2>
+        <div class="grid two">
+          <label>Anchor strength <output id="anchorStrengthOut"></output><input id="anchorStrength" type="range" min="0.25" max="0.65" step="0.05"></label>
+          <label>Minimum word length <output id="minWordLengthOut"></output><input id="minWordLength" type="range" min="2" max="8" step="1"></label>
+          <label>Maximum anchor characters <output id="maxAnchorCharsOut"></output><input id="maxAnchorChars" type="range" min="2" max="10" step="1"></label>
+          <label>Bold weight <output id="boldWeightOut"></output><input id="boldWeight" type="range" min="600" max="900" step="50"></label>
+        </div>
+        <div class="grid checks">
+          <label class="toggle"><input id="skipNumbers" type="checkbox"> Skip numbers</label>
+          <label class="toggle"><input id="skipLinks" type="checkbox"> Skip links</label>
+          <label class="toggle"><input id="skipAllCapsWords" type="checkbox"> Skip all-caps words</label>
+          <label class="toggle"><input id="skipCodeLikeText" type="checkbox"> Skip code-like text</label>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Typography</h2>
+        <div class="grid two">
+          <label>Font size <output id="fontSizeOut"></output><input id="fontSize" type="range" min="14" max="28" step="1"></label>
+          <label>Line height <output id="lineHeightOut"></output><input id="lineHeight" type="range" min="1.3" max="2.2" step="0.05"></label>
+          <label>Paragraph width <output id="maxWidthOut"></output><input id="maxWidth" type="range" min="560" max="980" step="20"></label>
+          <label>Font family
+            <select id="fontFamily">
+              <option value="system">System</option>
+              <option value="serif">Serif</option>
+              <option value="sans">Sans</option>
+              <option value="mono">Mono</option>
+              <option value="dyslexia_friendly_stack">Dyslexia-friendly stack</option>
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Presets</h2>
+        <div class="preset-grid" id="presetCards"></div>
+      </section>
+
+      <section class="panel">
+        <h2>Site Rules</h2>
+        <div class="domain-entry">
+          <label for="domainInput">Domain</label>
+          <input id="domainInput" type="text" placeholder="example.com">
+          <button id="addAllow" type="button">Add to allowlist</button>
+          <button id="addBlock" type="button">Add to blocklist</button>
+        </div>
+        <div class="list-grid">
+          <div>
+            <h3>Allowlist</h3>
+            <ul id="allowlist"></ul>
+          </div>
+          <div>
+            <h3>Blocklist</h3>
+            <ul id="blocklist"></ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Privacy</h2>
+        <p>AnchorRead processes readable text locally in your browser. This MVP does not collect page text, browsing history, personal data, analytics, or usage events. No account is required.</p>
+      </section>
+
+      <section class="panel reset-panel">
+        <div>
+          <h2>Reset</h2>
+          <p>Restore all settings to the MVP defaults.</p>
+        </div>
+        <button id="resetSettings" class="danger" type="button">Reset all settings</button>
+      </section>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="options.js"></script>
+  </body>
+</html>

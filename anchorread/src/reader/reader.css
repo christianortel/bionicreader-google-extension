@@ -1,0 +1,238 @@
+:root {
+  color-scheme: light;
+  --reader-bg: #f8f5ee;
+  --reader-panel: #fffdf8;
+  --reader-text: #202522;
+  --reader-muted: #66716d;
+  --reader-line: #ded7c9;
+  --reader-accent: #225c4b;
+  --reader-font-size: 18px;
+  --reader-line-height: 1.65;
+  --reader-width: 760px;
+  --reader-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --reader-bg: #181b1a;
+  --reader-panel: #202522;
+  --reader-text: #f2eee5;
+  --reader-muted: #b8c0bc;
+  --reader-line: #363d39;
+  --reader-accent: #89c7b2;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--reader-bg);
+}
+
+body {
+  margin: 0;
+  color: var(--reader-text);
+  background: var(--reader-bg);
+  font-family: var(--reader-font-family);
+}
+
+button,
+select {
+  font: inherit;
+}
+
+.progress-track {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  height: 4px;
+  background: transparent;
+}
+
+.progress-track[hidden] {
+  display: none;
+}
+
+#progressBar {
+  width: 0;
+  height: 100%;
+  background: var(--reader-accent);
+}
+
+.topbar {
+  position: sticky;
+  top: 4px;
+  z-index: 10;
+  display: flex;
+  gap: 18px;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--reader-line);
+  padding: 12px 18px;
+  background: color-mix(in srgb, var(--reader-bg) 92%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+.brand {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-weight: 800;
+}
+
+.brand-mark {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 9px;
+  color: var(--reader-bg);
+  background: var(--reader-accent);
+}
+
+.reader-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+button,
+select {
+  min-height: 34px;
+  border: 1px solid var(--reader-line);
+  border-radius: 8px;
+  padding: 0 10px;
+  color: var(--reader-text);
+  background: var(--reader-panel);
+}
+
+button {
+  cursor: pointer;
+}
+
+.reader-shell {
+  max-width: calc(var(--reader-width) + 44px);
+  margin: 0 auto;
+  padding: 42px 22px 28px;
+}
+
+.article-meta {
+  max-width: var(--reader-width);
+  margin: 0 auto 28px;
+}
+
+.source,
+.details {
+  color: var(--reader-muted);
+  font-size: 14px;
+}
+
+.details a {
+  color: var(--reader-accent);
+}
+
+h1 {
+  margin: 8px 0 12px;
+  font-size: clamp(34px, 5vw, 56px);
+  line-height: 1.08;
+  letter-spacing: 0;
+}
+
+.reader-article {
+  max-width: var(--reader-width);
+  margin: 0 auto;
+  font-size: var(--reader-font-size);
+  line-height: var(--reader-line-height);
+}
+
+.reader-article p,
+.reader-article ul,
+.reader-article ol,
+.reader-article blockquote,
+.reader-article figure {
+  margin: 0 0 1.25em;
+}
+
+.reader-article h1,
+.reader-article h2,
+.reader-article h3,
+.reader-article h4,
+.reader-article h5,
+.reader-article h6 {
+  margin: 1.7em 0 0.6em;
+  line-height: 1.2;
+}
+
+.reader-article a {
+  color: var(--reader-accent);
+}
+
+.reader-article img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 10px;
+}
+
+.reader-article blockquote {
+  border-left: 3px solid var(--reader-accent);
+  padding-left: 18px;
+  color: var(--reader-muted);
+}
+
+.ar-anchor {
+  font-weight: var(--ar-anchor-weight, 700);
+}
+
+.reader-error {
+  max-width: 620px;
+  margin: 60px auto;
+  border: 1px solid var(--reader-line);
+  border-radius: 14px;
+  padding: 24px;
+  background: var(--reader-panel);
+}
+
+.reading-ruler {
+  position: fixed;
+  top: 46vh;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  height: 44px;
+  border-top: 1px solid rgba(34, 92, 75, 0.18);
+  border-bottom: 1px solid rgba(34, 92, 75, 0.18);
+  background: rgba(34, 92, 75, 0.08);
+  pointer-events: none;
+}
+
+.reading-ruler[hidden] {
+  display: none;
+}
+
+.reader-footer {
+  max-width: var(--reader-width);
+  margin: 0 auto;
+  padding: 34px 22px 44px;
+  color: var(--reader-muted);
+  text-align: center;
+  font-size: 14px;
+}
+
+@media (max-width: 760px) {
+  .topbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .reader-controls {
+    justify-content: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto !important;
+  }
+}

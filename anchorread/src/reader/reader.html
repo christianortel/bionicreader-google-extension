@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AnchorRead Reader</title>
+    <link rel="stylesheet" href="reader.css">
+  </head>
+  <body>
+    <div class="progress-track" id="progressTrack"><div id="progressBar"></div></div>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">A</span>
+        <span>AnchorRead</span>
+      </div>
+      <nav class="reader-controls" aria-label="Reader controls">
+        <button id="anchorToggle" type="button">Anchors On</button>
+        <select id="preset" aria-label="Preset"></select>
+        <button id="fontDown" type="button">A-</button>
+        <button id="fontUp" type="button">A+</button>
+        <button id="lineDown" type="button">Line -</button>
+        <button id="lineUp" type="button">Line +</button>
+        <button id="themeToggle" type="button">Theme</button>
+        <button id="rulerToggle" type="button">Ruler</button>
+        <button id="copyText" type="button">Copy clean text</button>
+        <button id="backToOriginal" type="button">Back to original page</button>
+      </nav>
+    </header>
+
+    <main class="reader-shell">
+      <section class="article-meta" id="articleMeta">
+        <p class="source" id="sourceDomain"></p>
+        <h1 id="articleTitle">Reader Mode</h1>
+        <p class="details"><a id="originalUrl" href="#" target="_blank" rel="noopener noreferrer"></a> <span id="readingTime"></span></p>
+      </section>
+
+      <article class="reader-article" id="readerArticle"></article>
+      <section class="reader-error" id="readerError" hidden>
+        <h2>Reader Mode needs page text</h2>
+        <p>AnchorRead could not confidently extract this page. Try selecting text and opening Reader Mode again.</p>
+      </section>
+    </main>
+
+    <div class="reading-ruler" id="readingRuler" aria-hidden="true"></div>
+    <footer class="reader-footer">Processed locally in your browser.</footer>
+    <script type="module" src="reader.js"></script>
+  </body>
+</html>
