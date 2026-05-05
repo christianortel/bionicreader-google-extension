@@ -5,6 +5,9 @@
   const processedWrappers = new Map();
   const ELIGIBLE_SELECTOR = "p, li, blockquote, figcaption, summary, h1, h2, h3, h4, h5, h6";
   const READER_ROOT_SELECTOR = "article, main, [role='main']";
+  const SOCIAL_HOST_PATTERN = /(^|\.)instagram\.com$|(^|\.)threads\.net$|(^|\.)x\.com$|(^|\.)twitter\.com$|(^|\.)facebook\.com$|(^|\.)linkedin\.com$|(^|\.)reddit\.com$/i;
+  const SOCIAL_TEXT_ROOT_SELECTOR = "article, [role='article'], main, [role='main'], section";
+  const SOCIAL_TEXT_TAGS = new Set(["DIV", "SPAN"]);
   const EXCLUDED_SELECTOR = [
     "script",
     "style",
@@ -70,6 +73,31 @@
     return /^H[1-6]$/.test(element.tagName) && !element.closest(READER_ROOT_SELECTOR);
   }
 
+  function isSocialPage() {
+    return SOCIAL_HOST_PATTERN.test(window.location.hostname || "");
+  }
+
+  function looksLikeReadableSocialText(text) {
+    const trimmed = String(text || "").trim();
+    if (trimmed.length < 28) return false;
+    if (trimmed.split(/\s+/).length < 5) return false;
+    if (/^[\d\s.,KMBkmb]+$/.test(trimmed)) return false;
+    if (/^[@#]?[\w.]{1,30}$/.test(trimmed)) return false;
+    return /[A-Za-z]{3}/.test(trimmed);
+  }
+
+  function isEligibleSocialTextNode(node, parent) {
+    if (!isSocialPage()) return false;
+    if (!SOCIAL_TEXT_TAGS.has(parent.tagName)) return false;
+    if (!looksLikeReadableSocialText(node.nodeValue)) return false;
+
+    const root = parent.closest(SOCIAL_TEXT_ROOT_SELECTOR);
+    if (!root) return false;
+    if (!isElementVisible(root)) return false;
+
+    return true;
+  }
+
   function isEligibleTextNode(node, settings) {
     if (!node || node.nodeType !== Node.TEXT_NODE) return false;
     if (!node.nodeValue || node.nodeValue.trim().length < 3) return false;
@@ -79,7 +107,7 @@
     if (settings.skipLinks && parent.closest("a")) return false;
 
     const eligibleHost = parent.closest(ELIGIBLE_SELECTOR);
-    if (!eligibleHost) return false;
+    if (!eligibleHost) return isEligibleSocialTextNode(node, parent);
     if (isHeadingOutsideReadableRoot(eligibleHost)) return false;
     if (!isElementVisible(eligibleHost)) return false;
 

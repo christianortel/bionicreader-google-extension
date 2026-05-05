@@ -10,6 +10,7 @@ Approved positioning line:
 
 - Adds focus typography with bold anchors to readable webpage text.
 - Offers an inline Focus Mode for normal webpages.
+- Supports longer caption and comment text on social pages such as Instagram while avoiding obvious controls.
 - Provides a distraction-free Reader Mode.
 - Opens local text-based PDFs in Reader Mode when Chrome allows file URL access.
 - Includes presets, typography controls, progress display, and site rules.
@@ -99,10 +100,12 @@ Use Open Reader Mode to extract readable page content into AnchorRead's clean re
 25. No network requests are made for page content.
 26. Local text-based PDFs open in Reader Mode.
 27. Local PDFs show a useful file access message if Chrome file URL access is disabled.
+28. Instagram-style captions and longer comments receive anchors without transforming post buttons or navigation.
 
 ## Known Limitations
 
 - Reader Mode uses a lightweight extraction approach, so some complex sites may need selected text fallback.
+- Social feed support is conservative. Very short captions, usernames, counts, and toolbar labels are intentionally skipped.
 - PDF Reader Mode supports local text-based PDFs only. Scanned, image-only, and remote web PDFs need future support.
 - Inline Focus Mode cannot modify Chrome's built-in PDF viewer.
 - EPUB, mobile, Safari, and cloud sync are outside this MVP.
