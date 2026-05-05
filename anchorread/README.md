@@ -56,6 +56,8 @@ Open a normal article, blog post, documentation page, or similar webpage. Click 
 
 Use Open Reader Mode to extract readable page content into AnchorRead's clean reading view. Selecting text before opening Reader Mode uses the selected text as the source.
 
+Use Open Local File to import supported local files into Reader Mode. Supported release-candidate file types are TXT, Markdown, HTML text, DOCX, and basic XLSX sheet text.
+
 ## Settings Overview
 
 - Anchor strength controls how much of each eligible word is bolded.
@@ -63,6 +65,10 @@ Use Open Reader Mode to extract readable page content into AnchorRead's clean re
 - Typography controls adjust font size, line height, paragraph width, and font family.
 - Reader controls include theme, progress, and reading ruler.
 - Site rules let you always enable or never enable AnchorRead on specific domains.
+- Compatibility mode controls scanning breadth:
+  - Conservative: article-style content only.
+  - Balanced: article content plus conservative social captions/comments.
+  - Broad site coverage: expands long-text scanning for harder sites while still skipping obvious controls and editors.
 
 ## Presets Overview
 
@@ -128,6 +134,8 @@ Use Open Reader Mode to extract readable page content into AnchorRead's clean re
 ## Developer Notes
 
 The extension uses vanilla JavaScript, HTML, and CSS with no build step. Content scripts do safe text-node replacement using DOM APIs and keep an in-memory registry for restoration. Settings are stored with `chrome.storage.local`.
+
+Release-candidate support includes local Office file parsing through browser-local ZIP/XML extraction. Office files are not uploaded anywhere.
 
 Run release checks:
 
