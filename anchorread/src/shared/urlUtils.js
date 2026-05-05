@@ -11,8 +11,15 @@ export function isUnsupportedUrl(url) {
   if (!["http:", "https:", "file:"].includes(parsed.protocol)) return true;
   if (parsed.hostname === "chrome.google.com" && parsed.pathname.startsWith("/webstore")) return true;
   if (parsed.hostname === "chromewebstore.google.com") return true;
-  if (/\.pdf($|[?#])/i.test(parsed.pathname)) return true;
   return false;
+}
+
+export function isPdfUrl(url) {
+  try {
+    return /\.pdf($|[?#])/i.test(new URL(url).pathname);
+  } catch {
+    return false;
+  }
 }
 
 export function getDomainFromUrl(url) {

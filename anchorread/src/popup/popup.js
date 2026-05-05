@@ -1,7 +1,8 @@
 import { MESSAGE_TYPES, UNSUPPORTED_PAGE_MESSAGE } from "../shared/constants.js";
+import { extractPdfReaderPayload } from "../shared/pdfTextExtractor.js";
 import { presets } from "../shared/presets.js";
 import { applyPreset, getSettings, saveSettings, saveTemporaryReaderPayload } from "../shared/storage.js";
-import { domainMatchesRule, getDomainFromUrl, isUnsupportedUrl } from "../shared/urlUtils.js";
+import { domainMatchesRule, getDomainFromUrl, isPdfUrl, isUnsupportedUrl } from "../shared/urlUtils.js";
 
 const elements = {
   statusDot: document.getElementById("statusDot"),
@@ -21,7 +22,7 @@ const elements = {
 
 let activeTab = null;
 let settings = null;
-let pageState = { supported: false, active: false, blocked: false, domain: "" };
+let pageState = { supported: false, active: false, blocked: false, domain: "", pdf: false };
 
 function queryActiveTab() {
   return new Promise((resolve) => {
@@ -92,6 +93,16 @@ function renderState() {
   }
 
   setDisabled(false);
+  if (pageState.pdf) {
+    elements.statusDot.classList.add("active");
+    elements.statusText.textContent = "PDF detected. Reader Mode is available for local files.";
+    elements.toggleFocus.disabled = true;
+    elements.toggleFocus.textContent = "Focus Mode unavailable for PDFs";
+    elements.alwaysEnable.disabled = true;
+    elements.neverEnable.disabled = true;
+    return;
+  }
+
   if (pageState.blocked) {
     elements.statusDot.classList.add("blocked");
     elements.statusText.textContent = "Blocked on this site";
@@ -111,12 +122,25 @@ function renderState() {
 }
 
 async function refreshPageState() {
+  if (activeTab?.url && isPdfUrl(activeTab.url)) {
+    pageState = {
+      supported: true,
+      active: false,
+      blocked: false,
+      domain: getDomainFromUrl(activeTab.url) || "Local PDF",
+      pdf: true
+    };
+    renderState();
+    return;
+  }
+
   if (!activeTab || isUnsupportedUrl(activeTab.url)) {
     pageState = {
       supported: false,
       active: false,
       blocked: false,
-      domain: getDomainFromUrl(activeTab?.url || "")
+      domain: getDomainFromUrl(activeTab?.url || ""),
+      pdf: false
     };
     renderState();
     return;
@@ -127,7 +151,8 @@ async function refreshPageState() {
     supported: false,
     active: false,
     blocked: false,
-    domain: getDomainFromUrl(activeTab.url)
+    domain: getDomainFromUrl(activeTab.url),
+    pdf: false
   };
   renderState();
 }
@@ -155,6 +180,23 @@ async function toggleFocus() {
 }
 
 async function openReaderMode() {
+  if (pageState.pdf) {
+    try {
+      elements.openReader.disabled = true;
+      elements.openReader.textContent = "Extracting PDF...";
+      const payload = await extractPdfReaderPayload(activeTab.url);
+      await saveTemporaryReaderPayload(payload);
+      chrome.runtime.sendMessage({ type: MESSAGE_TYPES.OPEN_READER });
+    } catch (error) {
+      elements.statusDot.className = "status-dot blocked";
+      elements.statusText.textContent = error.message || "Reader Mode could not extract this PDF.";
+    } finally {
+      elements.openReader.disabled = false;
+      elements.openReader.textContent = "Open Reader Mode";
+    }
+    return;
+  }
+
   const extracted = await sendToTab(MESSAGE_TYPES.EXTRACT_READER_PAYLOAD);
   if (!extracted.ok) {
     elements.statusDot.className = "status-dot blocked";

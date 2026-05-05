@@ -11,6 +11,7 @@ Approved positioning line:
 - Adds focus typography with bold anchors to readable webpage text.
 - Offers an inline Focus Mode for normal webpages.
 - Provides a distraction-free Reader Mode.
+- Opens local text-based PDFs in Reader Mode when Chrome allows file URL access.
 - Includes presets, typography controls, progress display, and site rules.
 - Processes readable text locally in your browser.
 
@@ -96,11 +97,15 @@ Use Open Reader Mode to extract readable page content into AnchorRead's clean re
 23. Allowlist/blocklist works.
 24. Unsupported pages show a friendly message.
 25. No network requests are made for page content.
+26. Local text-based PDFs open in Reader Mode.
+27. Local PDFs show a useful file access message if Chrome file URL access is disabled.
 
 ## Known Limitations
 
 - Reader Mode uses a lightweight extraction approach, so some complex sites may need selected text fallback.
-- PDF, EPUB, mobile, Safari, and cloud sync are outside this MVP.
+- PDF Reader Mode supports local text-based PDFs only. Scanned, image-only, and remote web PDFs need future support.
+- Inline Focus Mode cannot modify Chrome's built-in PDF viewer.
+- EPUB, mobile, Safari, and cloud sync are outside this MVP.
 - Chrome restricted pages cannot run extension content scripts.
 - Local file pages require Chrome file URL access permission.
 
