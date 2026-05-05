@@ -9,6 +9,7 @@ const elements = {
   statusText: document.getElementById("statusText"),
   toggleFocus: document.getElementById("toggleFocus"),
   openReader: document.getElementById("openReader"),
+  openFile: document.getElementById("openFile"),
   preset: document.getElementById("preset"),
   anchorStrength: document.getElementById("anchorStrength"),
   anchorStrengthValue: document.getElementById("anchorStrengthValue"),
@@ -61,6 +62,7 @@ function setDisabled(disabled) {
   [
     elements.toggleFocus,
     elements.openReader,
+    elements.openFile,
     elements.preset,
     elements.anchorStrength,
     elements.fontSize,
@@ -89,6 +91,7 @@ function renderState() {
     elements.toggleFocus.textContent = "Enable Focus Mode";
     setDisabled(true);
     elements.openOptions.disabled = false;
+    elements.openFile.disabled = false;
     return;
   }
 
@@ -228,6 +231,9 @@ async function setNeverEnabled() {
 
 elements.toggleFocus.addEventListener("click", toggleFocus);
 elements.openReader.addEventListener("click", openReaderMode);
+elements.openFile.addEventListener("click", () => {
+  chrome.tabs.create({ url: chrome.runtime.getURL("src/file/file.html") });
+});
 elements.openOptions.addEventListener("click", () => chrome.runtime.openOptionsPage());
 elements.alwaysEnable.addEventListener("click", setAlwaysEnabled);
 elements.neverEnable.addEventListener("click", setNeverEnabled);

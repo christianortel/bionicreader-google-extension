@@ -13,6 +13,7 @@ Approved positioning line:
 - Supports longer caption and comment text on social pages such as Instagram while avoiding obvious controls.
 - Provides a distraction-free Reader Mode.
 - Opens local text-based PDFs in Reader Mode when Chrome allows file URL access.
+- Imports local TXT, Markdown, HTML text, DOCX, and basic XLSX files into Reader Mode.
 - Includes presets, typography controls, progress display, and site rules.
 - Processes readable text locally in your browser.
 
@@ -33,6 +34,7 @@ This MVP has no account system, no analytics, no backend, no tracking, and no re
 - Inline Focus Mode with safe DOM scanning.
 - Page restore when Focus Mode is disabled.
 - Reader Mode extension page.
+- Local file import page for supported text and Office files.
 - Options page with persistent local settings.
 - Presets for different reading preferences.
 - Allowlist and blocklist site rules.
@@ -101,12 +103,14 @@ Use Open Reader Mode to extract readable page content into AnchorRead's clean re
 26. Local text-based PDFs open in Reader Mode.
 27. Local PDFs show a useful file access message if Chrome file URL access is disabled.
 28. Instagram-style captions and longer comments receive anchors without transforming post buttons or navigation.
+29. Local TXT, Markdown, HTML text, DOCX, and basic XLSX files open in Reader Mode.
 
 ## Known Limitations
 
 - Reader Mode uses a lightweight extraction approach, so some complex sites may need selected text fallback.
 - Social feed support is conservative. Very short captions, usernames, counts, and toolbar labels are intentionally skipped.
 - PDF Reader Mode supports local text-based PDFs only. Scanned, image-only, and remote web PDFs need future support.
+- XLSX support is a readable sheet text/table view, not spreadsheet editing.
 - Inline Focus Mode cannot modify Chrome's built-in PDF viewer.
 - EPUB, mobile, Safari, and cloud sync are outside this MVP.
 - Chrome restricted pages cannot run extension content scripts.
@@ -124,6 +128,18 @@ Use Open Reader Mode to extract readable page content into AnchorRead's clean re
 ## Developer Notes
 
 The extension uses vanilla JavaScript, HTML, and CSS with no build step. Content scripts do safe text-node replacement using DOM APIs and keep an in-memory registry for restoration. Settings are stored with `chrome.storage.local`.
+
+Run release checks:
+
+```powershell
+node .\tests\run-tests.mjs
+```
+
+Create a Chrome Web Store upload ZIP:
+
+```powershell
+.\scripts\package.ps1
+```
 
 Core transformation examples:
 

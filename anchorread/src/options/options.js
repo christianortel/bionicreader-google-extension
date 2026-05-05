@@ -19,6 +19,7 @@ const controls = {
   readerModePreferred: document.getElementById("readerModePreferred"),
   progressBarEnabled: document.getElementById("progressBarEnabled"),
   readerRulerEnabled: document.getElementById("readerRulerEnabled"),
+  compatibilityMode: document.getElementById("compatibilityMode"),
   anchorStrength: document.getElementById("anchorStrength"),
   minWordLength: document.getElementById("minWordLength"),
   maxAnchorChars: document.getElementById("maxAnchorChars"),

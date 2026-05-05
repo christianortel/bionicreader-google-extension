@@ -22,6 +22,7 @@ export function isCodeLike(value) {
 export function anchorWord(word, settings) {
   if (!word) return "";
   if (/^\s+$/.test(word)) return escapeHtml(word);
+  if (settings.skipCodeLikeText && isCodeLike(word)) return escapeHtml(word);
 
   const match = String(word).match(/^(\s*[\p{P}\p{S}]*)(.*?)([\p{P}\p{S}]*\s*)$/u);
   const leading = match ? match[1] : "";

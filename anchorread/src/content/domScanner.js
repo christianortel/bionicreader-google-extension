@@ -8,6 +8,7 @@
   const SOCIAL_HOST_PATTERN = /(^|\.)instagram\.com$|(^|\.)threads\.net$|(^|\.)x\.com$|(^|\.)twitter\.com$|(^|\.)facebook\.com$|(^|\.)linkedin\.com$|(^|\.)reddit\.com$/i;
   const SOCIAL_TEXT_ROOT_SELECTOR = "article, [role='article'], main, [role='main'], section";
   const SOCIAL_TEXT_TAGS = new Set(["DIV", "SPAN"]);
+  const BROAD_TEXT_ROOT_SELECTOR = "article, main, [role='main'], [role='article'], section";
   const EXCLUDED_SELECTOR = [
     "script",
     "style",
@@ -73,6 +74,10 @@
     return /^H[1-6]$/.test(element.tagName) && !element.closest(READER_ROOT_SELECTOR);
   }
 
+  function getCompatibilityMode(settings) {
+    return ["conservative", "balanced", "broad"].includes(settings.compatibilityMode) ? settings.compatibilityMode : "balanced";
+  }
+
   function isSocialPage() {
     return SOCIAL_HOST_PATTERN.test(window.location.hostname || "");
   }
@@ -86,12 +91,14 @@
     return /[A-Za-z]{3}/.test(trimmed);
   }
 
-  function isEligibleSocialTextNode(node, parent) {
-    if (!isSocialPage()) return false;
+  function isEligibleSocialTextNode(node, parent, settings) {
+    const mode = getCompatibilityMode(settings);
+    if (mode === "conservative") return false;
+    if (!isSocialPage() && mode !== "broad") return false;
     if (!SOCIAL_TEXT_TAGS.has(parent.tagName)) return false;
     if (!looksLikeReadableSocialText(node.nodeValue)) return false;
 
-    const root = parent.closest(SOCIAL_TEXT_ROOT_SELECTOR);
+    const root = parent.closest(mode === "broad" ? BROAD_TEXT_ROOT_SELECTOR : SOCIAL_TEXT_ROOT_SELECTOR);
     if (!root) return false;
     if (!isElementVisible(root)) return false;
 
@@ -107,7 +114,7 @@
     if (settings.skipLinks && parent.closest("a")) return false;
 
     const eligibleHost = parent.closest(ELIGIBLE_SELECTOR);
-    if (!eligibleHost) return isEligibleSocialTextNode(node, parent);
+    if (!eligibleHost) return isEligibleSocialTextNode(node, parent, settings);
     if (isHeadingOutsideReadableRoot(eligibleHost)) return false;
     if (!isElementVisible(eligibleHost)) return false;
 

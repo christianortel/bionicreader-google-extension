@@ -2,6 +2,7 @@ export const defaultSettings = {
   extensionEnabled: false,
   inlineModeEnabled: false,
   readerModePreferred: false,
+  compatibilityMode: "balanced",
 
   anchorStrength: 0.4,
   minWordLength: 4,
