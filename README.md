@@ -8,7 +8,7 @@ The extension source lives in [`anchorread/`](anchorread/). The full technical R
 
 ## Current Status
 
-AnchorRead is a working release-candidate extension. It currently supports:
+AnchorRead is a working v1.0.0 release-candidate extension. It currently supports:
 
 - Inline Focus Mode for normal readable webpages.
 - Bold-anchor focus typography with configurable strength.

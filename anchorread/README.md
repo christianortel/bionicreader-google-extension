@@ -2,6 +2,8 @@
 
 AnchorRead is a privacy-first focus-reading Chrome Extension that turns long web pages into cleaner, calmer, easier-to-follow reading experiences.
 
+Current release candidate: `1.0.0`
+
 Approved positioning line:
 
 > A privacy-first focus-reading layer that makes long web pages feel cleaner, calmer, and easier to follow.

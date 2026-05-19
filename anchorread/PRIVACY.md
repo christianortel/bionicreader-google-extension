@@ -2,10 +2,10 @@
 
 AnchorRead is designed as a local-first Chrome Extension.
 
-## What the MVP Does Not Collect
+## What AnchorRead Does Not Collect
 
 - No account is required.
-- No analytics are included in the MVP.
+- No analytics are included.
 - No page text is collected.
 - No browsing history is collected.
 - No remote processing is used.
@@ -21,8 +21,13 @@ Stored local data may include:
 - Preset choice.
 - Site allowlist and blocklist rules.
 - Temporary Reader Mode payload for the page you choose to open in Reader Mode.
+- Temporary Reader Mode payload for a local file you choose to import.
 
 The temporary Reader Mode payload is used so the extension page can display extracted content. It stays in local extension storage and is not sent to a server.
+
+## Limited Use
+
+AnchorRead uses page text, selected text, and imported local file text only to provide the user-facing reading features described in the extension. AnchorRead does not use this information for advertising, profiling, analytics, resale, or transfer to third parties.
 
 ## Clearing Local Data
 
