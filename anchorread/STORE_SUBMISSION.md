@@ -1,83 +1,55 @@
-# AnchorRead Chrome Web Store Submission Notes
+# AnchorRead 1.1.0
 
-## Short Description
+Update the existing AnchorRead draft. Keep the category Accessibility and the language English.
+
+## Summary from manifest
 
 A privacy-first focus-reading layer for cleaner, calmer web reading.
 
-## Single Purpose
+## Store description
 
-AnchorRead helps users transform readable webpage text and supported local files into a cleaner reading experience with focus typography, Reader Mode, typography controls, presets, and local-only processing.
+AnchorRead adds a bold beginning to words so you can follow a line of text while keeping the original page in view.
 
-## Full Description
+Turn on Focus Mode for the current page or set a site to always or never use it. Adjust how much of each word is bold, choose a preset and preview your changes. Choose conservative, balanced or broad coverage for articles, documentation and longer feed posts.
 
-AnchorRead is a privacy-first focus-reading Chrome Extension that makes long web pages feel cleaner, calmer, and easier to follow.
+Open Reader Mode for a quieter layout. Jump between headings, adjust the font and spacing, choose a light, paper or dark theme, and follow your place with a reading ruler and progress bar.
 
-Use AnchorRead to:
+Select a passage and right-click to read just those words. You can also paste text or open a local document. AnchorRead reads text from PDFs, DOCX, basic XLSX sheets, CSV, TSV, TXT, Markdown and HTML.
 
-- Enable Focus Mode on readable webpages.
-- Apply bold-anchor focus typography to article text, documentation, and longer social captions/comments.
-- Open a distraction-free Reader Mode.
-- Adjust anchor strength, font size, line height, paragraph width, font family, theme, and reading ruler.
-- Use presets such as Calm Focus, Attention Focus, Deep Reading, Skim Mode, Dyslexia-Friendly Style, and Night Reading.
-- Open local text-based PDFs and supported local files in Reader Mode.
+Reading happens on your device. No account, analytics or remote processing. Settings stay in this browser and Reader content is held in memory for the session.
 
-Privacy:
+Some sites and browser pages restrict extensions. For very large documents, select a section. PDFs need selectable text. Spreadsheets open as rows of text. Document layout, calculations and images are not reproduced.
 
-AnchorRead processes readable text locally in your browser. Page text, selected text, and imported local files are not sent to a server. AnchorRead has no account system, no analytics, no tracking, no backend, and no remote API calls.
+## Single purpose
 
-Supported local files:
+AnchorRead makes web and document text easier to follow with customizable word emphasis and a focused reading view.
 
-- TXT
-- Markdown
-- HTML text
-- DOCX
-- Basic XLSX sheet text
-- Local text-based PDFs
+## Storage
 
-Limitations:
+Saves preferences and site rules in local extension storage. Holds the current reading material separately for each Reader tab in memory using session storage, including across tab refreshes. Clears that session copy when the tab closes.
 
-- Inline Focus Mode cannot modify Chrome internal pages or Chrome's built-in PDF viewer.
-- Scanned or image-only PDFs need future OCR support.
-- Spreadsheet support is a readable sheet text view, not spreadsheet editing.
+## Active tab
 
-## Permission Justifications
+Identifies the page a user invokes AnchorRead on so the popup can distinguish local PDF files, restricted tabs and ordinary pages and direct reading actions to the selected tab.
 
-### storage
+## Context menus
 
-Used to save local extension settings, presets, site allowlist/blocklist rules, and temporary Reader Mode payloads. Data stays in `chrome.storage.local`.
+Adds a single command for selected text so readers can open just the highlighted passage in AnchorRead.
 
-### activeTab
+## Host permissions
 
-Used when the user opens the popup to identify and communicate with the current tab for Focus Mode, Reader Mode extraction, and unsupported-page handling.
+Content scripts need HTTP and HTTPS page access to format text, respond to newly loaded passages and apply automatic site rules on user-selected sites. File URL access allows reading local webpages and opening a local text PDF from its tab when the user opts into file access in Chrome. No extension service receives this content.
 
-### Host permission: <all_urls>
+## Privacy
 
-Required so the content script can run on user-selected webpages and apply Focus Mode to readable text across sites. AnchorRead does not send page content to any server.
+No remote code. All libraries and icons ship inside the package. The extension processes user-selected material locally. The publisher should verify the disclosures and three limited-use certifications before submission.
 
-## Data Disclosure Guidance
+[Public policy](https://github.com/christianortel/bionicreader-google-extension/blob/main/anchorread/PRIVACY.md)
 
-AnchorRead does not collect, sell, transfer, or remotely process user data. It locally processes page text, selected text, and imported local file text only for the reading features the user invokes.
+## Reviewer instructions
 
-## Reviewer Test Instructions
+No credentials are needed. Open a Wikipedia article in a fresh tab. Use the toolbar popup to turn Focus Mode on, adjust strength, then turn it off. Select a paragraph and use the context menu to open AnchorRead. Refresh Reader, try the theme, copy and font controls. Open Settings to preview a different preset. Use Open file or Paste text to read a short local text file or a passage. Chrome's internal pages restrict inline formatting. The file picker does not require file URL access.
 
-1. Load the uploaded extension.
-2. Open a normal article or documentation page.
-3. Click the AnchorRead toolbar icon.
-4. Click Enable Focus Mode and confirm readable text receives bold anchors.
-5. Click Disable Focus Mode and confirm the page restores.
-6. Open Reader Mode from the popup and confirm article content renders.
-7. Test a social site caption or comment with Focus Mode.
-8. Open Options and test presets, typography controls, compatibility mode, and site rules.
-9. Open Local File and import a TXT, DOCX, or XLSX file.
-10. Confirm no account, analytics, or remote service is required.
+## Package and artwork
 
-## Assets Needed Before Submission
-
-- 128x128 icon: included in `assets/icons/icon128.png`.
-- Screenshots:
-  - Popup
-  - Focus Mode on an article
-  - Focus Mode on a social caption/comment
-  - Reader Mode
-  - Options page or local file import
-- Public privacy policy URL.
+Upload the versioned ZIP from anchorread/dist. Run the packaged browser tests, then `node tooling/artwork.mjs` from the repository root. Use reader, focus, night, settings and import from output/playwright for the five screenshots, promo for the small tile and marquee for the wide tile. Only the extension files and privacy document are packaged. Keep test fixtures and store screenshots outside the ZIP.

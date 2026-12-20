@@ -1,48 +1,57 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>AnchorRead Reader</title>
-    <link rel="stylesheet" href="reader.css">
-  </head>
-  <body>
-    <div class="progress-track" id="progressTrack"><div id="progressBar"></div></div>
-    <header class="topbar">
-      <div class="brand">
-        <span class="brand-mark" aria-hidden="true">A</span>
-        <span>AnchorRead</span>
-      </div>
-      <nav class="reader-controls" aria-label="Reader controls">
-        <button id="anchorToggle" type="button">Anchors On</button>
-        <select id="preset" aria-label="Preset"></select>
-        <button id="fontDown" type="button">A-</button>
-        <button id="fontUp" type="button">A+</button>
-        <button id="lineDown" type="button">Line -</button>
-        <button id="lineUp" type="button">Line +</button>
-        <button id="themeToggle" type="button">Theme</button>
-        <button id="rulerToggle" type="button">Ruler</button>
-        <button id="copyText" type="button">Copy clean text</button>
-        <button id="backToOriginal" type="button">Back to original page</button>
-      </nav>
-    </header>
-
-    <main class="reader-shell">
-      <section class="article-meta" id="articleMeta">
-        <p class="source" id="sourceDomain"></p>
-        <h1 id="articleTitle">Reader Mode</h1>
-        <p class="details"><a id="originalUrl" href="#" target="_blank" rel="noopener noreferrer"></a> <span id="readingTime"></span></p>
-      </section>
-
-      <article class="reader-article" id="readerArticle"></article>
-      <section class="reader-error" id="readerError" hidden>
-        <h2>Reader Mode needs page text</h2>
-        <p>AnchorRead could not confidently extract this page. Try selecting text and opening Reader Mode again.</p>
-      </section>
-    </main>
-
-    <div class="reading-ruler" id="readingRuler" aria-hidden="true"></div>
-    <footer class="reader-footer">Processed locally in your browser.</footer>
-    <script type="module" src="reader.js"></script>
-  </body>
+<head>
+  <meta charset="utf-8">
+  <title>AnchorRead Reader</title>
+  <link rel="stylesheet" href="../shared/ui.css">
+  <link rel="stylesheet" href="reader.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><img src="../../assets/icons/icon48.png" alt="">AnchorRead</div>
+    <nav aria-label="Reading tools">
+      <button id="outline" class="quiet square" data-icon="list" title="Contents" popovertarget="chapters" hidden></button>
+      <button id="anchorToggle" data-icon="bold" aria-pressed="true">Anchors</button>
+      <select id="preset" aria-label="Preset"></select>
+      <button id="appearance" class="quiet" data-icon="type" popovertarget="typography" title="Text and spacing"><span id="size"></span></button>
+      <button id="themeToggle" class="quiet square" data-icon="moon" title="Switch theme"></button>
+      <button id="rulerToggle" class="quiet square" data-icon="ruler" title="Reading ruler"></button>
+      <button id="copyText" class="quiet square" data-icon="copy" title="Copy clean text"></button>
+      <button id="import" class="quiet square" data-icon="folder-open" title="Open file or paste text"></button>
+      <button id="settings" class="quiet square" data-icon="settings" title="Settings"></button>
+    </nav>
+    <button id="backToOriginal" class="quiet" data-icon="external-link" hidden>Original</button>
+    <div id="progressTrack" hidden><div id="progressBar"></div></div>
+  </header>
+  <section popover id="chapters" aria-label="Contents"><h2>Contents</h2></section>
+  <section popover id="typography" aria-label="Reading appearance">
+    <h2>Reading appearance</h2>
+    <label>Font<select id="fontFamily">
+      <option value="system">System</option><option value="serif">Serif</option><option value="sans">Sans</option>
+      <option value="mono">Mono</option><option value="dyslexia_friendly_stack">Dyslexia-friendly</option>
+    </select></label>
+    <label>Font size<output for="fontSize"></output><input type="range" id="fontSize" min="14" max="28"></label>
+    <label>Line height<output for="lineHeight"></output><input type="range" id="lineHeight" min="1.3" max="2.2" step=".05"></label>
+    <label>Column width<output for="maxWidth"></output><input type="range" id="maxWidth" min="560" max="980" step="20"></label>
+    <label>Anchor strength<output for="anchorStrength"></output><input type="range" id="anchorStrength" min=".25" max=".65" step=".05"></label>
+    <label>Theme<select id="theme"><option value="light">Light</option><option value="paper">Paper</option><option value="dark">Dark</option></select></label>
+  </section>
+  <main>
+    <div id="articleMeta" hidden>
+      <div class="row source"><a id="originalUrl" target="_blank" rel="noopener noreferrer"></a><span id="readingTime"></span></div>
+      <h1 dir="auto" id="articleTitle"></h1>
+      <p id="author" class="muted" hidden></p>
+    </div>
+    <article id="readerArticle" dir="auto"></article>
+    <section id="readerError" hidden>
+      <h1>This reading session has ended</h1>
+      <p>Reopen the source or choose a new document.</p>
+      <button id="retry" class="primary" data-icon="folder-open">Open file or paste text</button>
+    </section>
+  </main>
+  <div id="readingRuler" aria-hidden="true" hidden></div>
+  <footer class="row muted" data-icon="shield-check">Processed locally in your browser.</footer>
+  <div id="message" role="status" hidden></div>
+  <script type="module" src="reader.js"></script>
+</body>
 </html>

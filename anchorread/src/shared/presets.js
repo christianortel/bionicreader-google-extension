@@ -92,6 +92,8 @@ export function applyPresetToSettings(settings, presetKey) {
   const preset = presets[presetKey] || presets.calm_focus;
   return {
     ...settings,
+    fontFamily: "system",
+    theme: "light",
     ...preset.settings,
     preset: presetKey in presets ? presetKey : "calm_focus"
   };

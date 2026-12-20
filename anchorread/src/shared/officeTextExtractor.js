@@ -1,175 +1,82 @@
-import { escapeHtml } from "./textUtils.js";
 import { readZipEntries } from "./zipUtils.js";
+import { escapeHtml } from "./textUtils.js";
+import { MAX_TEXT } from "./constants.js";
 
-function parseXml(xmlText) {
-  return new DOMParser().parseFromString(xmlText, "application/xml");
+const elements = (root,name) => Array.from(root.getElementsByTagNameNS("*",name));
+const invalid = () => new Error("No readable text found. Choose an unlocked document with text.");
+function xml(value) {
+  if (!value || /<!DOCTYPE/i.test(value)) throw invalid();
+  const doc = new DOMParser().parseFromString(value, "application/xml");
+  if (doc.querySelector("parsererror")) throw invalid();
+  return doc;
 }
 
-function xmlTextContent(node) {
-  return (node?.textContent || "").replace(/\s+/g, " ").trim();
-}
-
-function paragraphsToHtml(paragraphs) {
-  return paragraphs
-    .map((paragraph) => paragraph.trim())
-    .filter(Boolean)
-    .map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`)
-    .join("");
-}
-
-function normalizePlainText(value) {
-  return String(value || "")
-    .replace(/\u0000/g, "")
-    .replace(/[ \t]+\n/g, "\n")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
-}
-
-function fileTitle(fileName) {
-  return String(fileName || "Imported file").replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim() || "Imported file";
-}
-
-function createPayload({ title, plainText, contentHtml, sourceType }) {
-  return {
-    title,
-    sourceDomain: "Local file",
-    originalUrl: "",
-    author: "",
-    extractedAt: new Date().toISOString(),
-    contentHtml,
-    plainText,
-    sourceType
-  };
+export function extractPlainFileReaderPayload(file, text) {
+  const plainText = text.replace(/\r\n?/g,"\n").replace(/\0/g,"").trim();
+  if (!plainText) throw invalid();
+  if (plainText.length > MAX_TEXT) throw new Error("Choose a shorter document or paste an excerpt.");
+  return {title:file.name.replace(/\.[^.]+$/, ""), sourceDomain:"Local file", plainText};
 }
 
 export async function extractDocxReaderPayload(file) {
   const zip = await readZipEntries(await file.arrayBuffer());
-  const documentXml = await zip.getText("word/document.xml");
-  if (!documentXml) throw new Error("AnchorRead could not find document text in this DOCX file.");
-
-  const doc = parseXml(documentXml);
-  const paragraphs = Array.from(doc.getElementsByTagName("w:p"))
-    .map((paragraph) => Array.from(paragraph.getElementsByTagName("w:t")).map(xmlTextContent).join(""))
-    .map((text) => text.trim())
-    .filter(Boolean);
-
-  const plainText = normalizePlainText(paragraphs.join("\n\n"));
-  if (plainText.split(/\s+/).filter(Boolean).length < 3) {
-    throw new Error("AnchorRead could not extract readable text from this DOCX file.");
-  }
-
-  return createPayload({
-    title: fileTitle(file.name),
-    plainText,
-    contentHtml: paragraphsToHtml(paragraphs),
-    sourceType: "docx"
-  });
+  const doc = xml(await zip.getText("word/document.xml"));
+  const paragraphs = elements(doc,"p").map(p => elements(p,"*").map(node => {
+    if (node.localName === "t") return node.textContent;
+    return node.localName === "tab" ? " " : node.localName === "br" ? "\n" : "";
+  }).join("").trim()).filter(Boolean);
+  return extractPlainFileReaderPayload(file,paragraphs.join("\n\n"));
 }
 
-function getSharedStrings(xmlText) {
-  if (!xmlText) return [];
-  const doc = parseXml(xmlText);
-  return Array.from(doc.getElementsByTagName("si")).map((item) => {
-    const textNodes = Array.from(item.getElementsByTagName("t"));
-    return textNodes.map(xmlTextContent).join("");
-  });
+function strings(root) {
+  return elements(root,"t").map(node => node.textContent).join("");
 }
 
-function getWorkbookSheets(workbookXml) {
-  const doc = parseXml(workbookXml);
-  return Array.from(doc.getElementsByTagName("sheet")).map((sheet, index) => ({
-    name: sheet.getAttribute("name") || `Sheet ${index + 1}`,
-    relationshipId: sheet.getAttribute("r:id")
-  }));
-}
-
-function getRelationshipTargets(relsXml) {
-  const doc = parseXml(relsXml);
-  const targets = new Map();
-  Array.from(doc.getElementsByTagName("Relationship")).forEach((relationship) => {
-    const id = relationship.getAttribute("Id");
-    let target = relationship.getAttribute("Target") || "";
-    if (id && target) {
-      if (!target.startsWith("xl/")) target = `xl/${target.replace(/^\//, "")}`;
-      targets.set(id, target);
+function rowText(row, shared) {
+  const cells = [];
+  for (const cell of elements(row,"c")) {
+    const column = cell.getAttribute("r")?.match(/^[A-Z]+/)?.[0];
+    const index = column ? Array.from(column).reduce((n,c) => 26*n + c.charCodeAt(0)-64,0)-1 : cells.length;
+    if (index > 255) throw new Error("Choose a sheet with up to 256 columns.");
+    const value = elements(cell,"v")[0]?.textContent;
+    switch (cell.getAttribute("t")) {
+      case "s": cells[index] = shared[Number(value)] || ""; break;
+      case "inlineStr": cells[index] = strings(cell); break;
+      case "b": cells[index] = value === "1" ? "TRUE" : "FALSE"; break;
+      default: cells[index] = value || "";
     }
-  });
-  return targets;
-}
-
-function cellValue(cell, sharedStrings) {
-  const type = cell.getAttribute("t");
-  const inlineText = cell.getElementsByTagName("is")[0];
-  if (inlineText) return Array.from(inlineText.getElementsByTagName("t")).map(xmlTextContent).join("");
-
-  const value = xmlTextContent(cell.getElementsByTagName("v")[0]);
-  if (!value) return "";
-  if (type === "s") return sharedStrings[Number(value)] || "";
-  return value;
-}
-
-function sheetRowsFromXml(sheetXml, sharedStrings) {
-  const doc = parseXml(sheetXml);
-  return Array.from(doc.getElementsByTagName("row"))
-    .map((row) => Array.from(row.getElementsByTagName("c")).map((cell) => cellValue(cell, sharedStrings)).filter(Boolean))
-    .filter((cells) => cells.length);
-}
-
-function rowsToHtml(sections) {
-  return sections
-    .map(({ name, rows }) => {
-      const rowHtml = rows
-        .map((row) => `<p>${row.map((cell) => escapeHtml(cell)).join(" | ")}</p>`)
-        .join("");
-      return `<h2>${escapeHtml(name)}</h2>${rowHtml}`;
-    })
-    .join("");
+  }
+  return cells.some(Boolean) ? cells.join(" | ") : "";
 }
 
 export async function extractXlsxReaderPayload(file) {
   const zip = await readZipEntries(await file.arrayBuffer());
-  const workbookXml = await zip.getText("xl/workbook.xml");
-  const relsXml = await zip.getText("xl/_rels/workbook.xml.rels");
-  if (!workbookXml || !relsXml) throw new Error("AnchorRead could not find workbook data in this XLSX file.");
-
-  const sharedStrings = getSharedStrings(await zip.getText("xl/sharedStrings.xml"));
-  const sheets = getWorkbookSheets(workbookXml);
-  const targets = getRelationshipTargets(relsXml);
+  const sheets = elements(xml(await zip.getText("xl/workbook.xml")),"sheet");
+  const rels = elements(xml(await zip.getText("xl/_rels/workbook.xml.rels")),"Relationship");
+  const stringTable = await zip.getText("xl/sharedStrings.xml");
+  const shared = stringTable ? elements(xml(stringTable),"si").map(strings) : [];
   const sections = [];
-
-  for (const sheet of sheets.slice(0, 8)) {
-    const target = targets.get(sheet.relationshipId);
-    if (!target) continue;
-    const sheetXml = await zip.getText(target);
-    if (!sheetXml) continue;
-    const rows = sheetRowsFromXml(sheetXml, sharedStrings).slice(0, 250);
-    if (rows.length) sections.push({ name: sheet.name, rows });
+  let length = 0;
+  if (sheets.length > 32) throw new Error("Choose a workbook with up to 32 sheets.");
+  for (const sheet of sheets) {
+    if (["hidden","veryHidden"].includes(sheet.getAttribute("state"))) continue;
+    const id = Array.from(sheet.attributes).find(a => a.localName === "id")?.value;
+    const rel = rels.find(item => item.getAttribute("Id") === id);
+    if (!rel || rel.getAttribute("TargetMode") === "External") continue;
+    let path = rel.getAttribute("Target").replace(/^\//,"");
+    if (!path.startsWith("xl/")) path = "xl/" + path;
+    const rows = [];
+    for (const row of elements(xml(await zip.getText(path)),"row")) {
+      if (row.getAttribute("hidden") === "1") continue;
+      const text = rowText(row,shared);
+      length += text.length;
+      if (length > MAX_TEXT) throw new Error("Choose a smaller workbook or paste selected rows.");
+      if (text) rows.push(text);
+    }
+    if (rows.length) sections.push({name:sheet.getAttribute("name"), rows});
   }
-
-  const plainText = normalizePlainText(
-    sections.map((section) => `${section.name}\n${section.rows.map((row) => row.join(" | ")).join("\n")}`).join("\n\n")
-  );
-
-  if (plainText.split(/\s+/).filter(Boolean).length < 3) {
-    throw new Error("AnchorRead could not extract readable text from this XLSX file.");
-  }
-
-  return createPayload({
-    title: fileTitle(file.name),
-    plainText,
-    contentHtml: rowsToHtml(sections),
-    sourceType: "xlsx"
-  });
-}
-
-export function extractPlainFileReaderPayload(file, text) {
-  const extension = file.name.split(".").pop()?.toLowerCase() || "txt";
-  const cleaned = normalizePlainText(text);
-  const paragraphs = cleaned.split(/\n{2,}/).filter(Boolean);
-  return createPayload({
-    title: fileTitle(file.name),
-    plainText: cleaned,
-    contentHtml: paragraphsToHtml(paragraphs.length ? paragraphs : [cleaned]),
-    sourceType: extension
-  });
+  const result = extractPlainFileReaderPayload(file,sections.map(s => [s.name,...s.rows].join("\n")).join("\n\n"));
+  result.contentHtml = sections.map(s => "<h2>" + escapeHtml(s.name) + "</h2>" +
+    s.rows.map(value => "<p>" + escapeHtml(value) + "</p>").join("")).join("");
+  return result;
 }

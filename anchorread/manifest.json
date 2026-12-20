@@ -2,7 +2,21 @@
   "manifest_version": 3,
   "name": "AnchorRead",
   "description": "A privacy-first focus-reading layer for cleaner, calmer web reading.",
-  "version": "1.0.0",
+  "version": "1.1.0",
+  "minimum_chrome_version": "140",
+  "commands": {
+    "toggle-focus": {
+      "suggested_key": { "default": "Alt+Shift+F" },
+      "description": "Toggle Focus Mode on this page"
+    },
+    "open-reader": {
+      "suggested_key": { "default": "Alt+Shift+R" },
+      "description": "Read selection or article"
+    }
+  },
+  "content_security_policy": {
+    "extension_pages": "default-src 'self'; script-src 'self'; worker-src 'self'; connect-src 'self' file:; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'"
+  },
   "action": {
     "default_popup": "src/popup/popup.html",
     "default_title": "AnchorRead"
@@ -17,8 +31,10 @@
   },
   "content_scripts": [
     {
-      "matches": ["<all_urls>"],
+      "matches": ["https://*/*", "http://*/*", "file:///*"],
       "js": [
+        "vendor/Readability.js",
+        "src/shared/core.js",
         "src/content/transformer.js",
         "src/content/domScanner.js",
         "src/content/readabilityHelpers.js",
@@ -28,8 +44,8 @@
       "run_at": "document_idle"
     }
   ],
-  "permissions": ["storage", "activeTab"],
-  "host_permissions": ["<all_urls>"],
+  "permissions": ["storage", "activeTab", "contextMenus"],
+  "host_permissions": ["file:///*"],
   "icons": {
     "16": "assets/icons/icon16.png",
     "32": "assets/icons/icon32.png",

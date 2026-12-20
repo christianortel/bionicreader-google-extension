@@ -1,160 +1,68 @@
-# AnchorRead
+# AnchorRead 1.1.0
 
-AnchorRead is a privacy-first focus-reading Chrome Extension that turns long web pages into cleaner, calmer, easier-to-follow reading experiences.
+AnchorRead adds visual emphasis to the beginnings of words. Reader Mode provides a separate, customizable reading view. Reading comfort is individual, and the extension makes no medical or speed guarantees.
 
-Current release candidate: `1.0.0`
+## Install
 
-Approved positioning line:
+1. Download or clone the repository.
+2. In Chrome 140 or newer, open `chrome://extensions`.
+3. Enable Developer mode and click **Load unpacked**.
+4. Select the `anchorread` directory containing the manifest.
+5. Pin the book icon and open a new tab. Refresh existing webpages after extension updates.
 
-> A privacy-first focus-reading layer that makes long web pages feel cleaner, calmer, and easier to follow.
+## Reading modes
 
-## What AnchorRead Does
+- **Focus Mode** applies to the current page. Toggle it off to restore the original text. Alt+Shift+F also toggles Focus where Chrome allows the shortcut.
+- **Reader Mode** opens a selection or extracted article. Try Alt+Shift+R or right-click a selection and choose **Read selection in AnchorRead**. Chrome shortcuts can be reassigned at `chrome://extensions/shortcuts`.
+- **Open file** accepts a document through the picker or drag and drop. **Paste text** works with passages copied from other apps and restricted viewers.
+- Reader supports heading navigation, clean copy, light, paper and dark themes, a progress bar, reading ruler, font controls and returning to the source. Text remains selectable.
 
-- Adds focus typography with bold anchors to readable webpage text.
-- Offers an inline Focus Mode for normal webpages.
-- Supports longer caption and comment text on social pages such as Instagram while avoiding obvious controls.
-- Provides a distraction-free Reader Mode.
-- Opens local text-based PDFs in Reader Mode when Chrome allows file URL access.
-- Imports local TXT, Markdown, HTML text, DOCX, and basic XLSX files into Reader Mode.
-- Includes presets, typography controls, progress display, and site rules.
-- Processes readable text locally in your browser.
+## Preferences
 
-## What AnchorRead Does Not Claim
+Settings includes an interactive preview. Change the strength, minimum word length, maximum emphasized characters and weight. Skip numbers, links, capitals or code-like tokens. Reader has its own font, size, line height and column width controls. Presets apply a starting configuration.
 
-AnchorRead does not claim that everyone will read faster. It does not claim medical benefits, and it does not claim to treat any health, vision, learning, or cognitive condition.
+| Preset | Style |
+| --- | --- |
+| Calm Focus | Balanced spacing and emphasis |
+| Attention Focus | Stronger anchors and a ruler |
+| Deep Reading | Wider spacing and lighter emphasis |
+| Skim Mode | Compact spacing and heavier emphasis |
+| Dyslexia-Friendly Style | Larger Verdana-based typography and a ruler |
+| Night Reading | Dark background |
 
-## Privacy First
+Conservative coverage targets semantic reading elements. Balanced adds prose in article and discussion containers, including social captions. Broad checks longer passages in other containers. The scanner skips forms, interactive controls, editors, code and ordinary tables. Hacker News headline links have a dedicated exception. Some open shadow roots and same-origin frames are supported. Dynamic text is processed in batches. Book-length pages use viewport-based formatting.
 
-AnchorRead processes text locally in your browser. Page content is never sent to a server.
+Focus is off by default. Always on and Never on rules include subdomains. The most specific rule wins. Returning a site to Default removes its explicit rule. Rules govern inline formatting. Reader remains available independently. Version 1.0 could set global activation when toggling a single page. The upgrade resets that legacy flag while keeping explicit site rules.
 
-This MVP has no account system, no analytics, no backend, no tracking, and no remote API calls.
+## Files and limits
 
-## MVP Features
+| Format | Reading behavior |
+| --- | --- |
+| PDF | Selectable text only. Choose a local file or use a local PDF tab with Chrome file access. Download online PDFs first. Up to 400 pages. |
+| TXT, Markdown, HTML | Plain text, including Markdown punctuation. HTML is reduced to text. |
+| DOCX | Main document paragraphs. Complex layout, headers and embedded objects may be omitted. |
+| XLSX | Stored values from visible sheets, up to 32 sheets and 256 columns. No calculation or editing. Dates may appear as numbers. |
+| CSV, TSV | Delimited rows with quoted values preserved. |
 
-- Manifest V3 Chrome Extension.
-- Popup control panel.
-- Inline Focus Mode with safe DOM scanning.
-- Page restore when Focus Mode is disabled.
-- Reader Mode extension page.
-- Local file import page for supported text and Office files.
-- Options page with persistent local settings.
-- Presets for different reading preferences.
-- Allowlist and blocklist site rules.
-- Local-only storage.
+The picker accepts up to 25 MB, with a 3 MB limit for text inputs and additional limits on expanded Office XML. Reading sessions are capped at 400,000 text characters and share Chrome's session storage quota. Split large files or select a shorter passage. Password-protected files, scanned images, canvas editors, closed shadow roots and cross-origin iframe content have limited or no direct support. Large or unusual pages may need a selection or manual paste. Formatting can change line wrapping. For a site that rebuilds its own text, turn off Focus and refresh if necessary.
 
-## Installation
+## Privacy
 
-1. Download or clone the repo.
-2. Open Chrome.
-3. Go to `chrome://extensions`.
-4. Enable Developer Mode.
-5. Click Load unpacked.
-6. Select the `anchorread` folder.
-7. Pin the extension.
+[Read the privacy policy](PRIVACY.md). Settings and rules are local. Reader sessions use per-tab memory storage. The reader omits remote media and opens source links only on request. No analytics, remote processing, accounts or cloud sync.
 
-## How To Use
+## Release QA
 
-Open a normal article, blog post, documentation page, or similar webpage. Click the AnchorRead extension icon, then choose Enable Focus Mode to apply bold anchors inline. Choose Disable Focus Mode to restore the page.
+- Try a clean install and reload an existing install. Check global preferences, explicit site rules, a subdomain override, keyboard shortcuts and reset.
+- Toggle Focus repeatedly on an article, a documentation page and a feed. Check selection, links, scroll, editors, forms, tables, code and newly appended text. Try navigation away and back.
+- Exercise the popup and settings with keyboard only, at increased zoom and in dark mode. Check the Reader outline, progress, ruler, appearance, copy and original-page controls.
+- Open two Readers, refresh both and verify separate content. Close one and confirm its session key is removed. Verify session clearing and restart behavior.
+- Try all listed file types, malformed files, protected PDFs, restricted pages and paste. Inspect extension requests for unexpected external resources.
+- Review the packaged build, privacy policy, store assets and disclosures together. Test the installed store version again after review.
 
-Use Open Reader Mode to extract readable page content into AnchorRead's clean reading view. Selecting text before opening Reader Mode uses the selected text as the source.
+## Developer notes
 
-Use Open Local File to import supported local files into Reader Mode. Supported release-candidate file types are TXT, Markdown, HTML text, DOCX, and basic XLSX sheet text.
+Chrome loads the checked-in extension directly. No runtime install, CDN or server is needed. The tooling directory outside this folder contains pinned packaging and test dependencies. See the root README for commands. The browser test loads the extracted distribution ZIP into temporary Chromium and uses local fixtures. It writes screenshots to output/playwright. Run `node tooling/live.mjs` separately from the repository root for a signed-out network smoke test. It reports counts and errors, without recording page text. Results depend on availability, consent screens and regional blocking.
 
-## Settings Overview
+Run `node tooling/vendor.mjs` after a dependency update to refresh the packaged Mozilla Readability, PDF.js, Papa Parse and Lucide assets and licenses. PDF.js runs locally with scripting and WebAssembly decoding disabled. Office ZIP entries use bounded browser decompression. The ZIP includes only manifest, runtime source, vendor libraries, icons and privacy policy.
 
-- Anchor strength controls how much of each eligible word is bolded.
-- Minimum word length and maximum anchor characters keep anchors restrained.
-- Typography controls adjust font size, line height, paragraph width, and font family.
-- Reader controls include theme, progress, and reading ruler.
-- Site rules let you always enable or never enable AnchorRead on specific domains.
-- Compatibility mode controls scanning breadth:
-  - Conservative: article-style content only.
-  - Balanced: article content plus conservative social captions/comments.
-  - Broad site coverage: expands long-text scanning for harder sites while still skipping obvious controls and editors.
-
-## Presets Overview
-
-- Calm Focus: balanced anchors for everyday reading.
-- Attention Focus: stronger anchors with a guided ruler option.
-- Deep Reading: gentler anchors and wider spacing.
-- Skim Mode: stronger anchors for scanning dense pages.
-- Dyslexia-Friendly Style: larger text, wide spacing, and a readability-oriented font stack.
-- Night Reading: dark theme for lower-light reading.
-
-## Manual QA Checklist
-
-1. Load extension unpacked in Chrome.
-2. Popup opens.
-3. Popup looks polished.
-4. Enable Focus Mode on a normal article.
-5. Paragraph text receives bold anchors.
-6. Headings inside article can receive anchors.
-7. Navigation is not transformed.
-8. Buttons are not transformed.
-9. Forms are not transformed.
-10. Code blocks are not transformed.
-11. Tables are not transformed by default.
-12. Disable Focus Mode restores the page.
-13. Repeated toggling does not double-bold text.
-14. Wikipedia-like page works.
-15. Blog/news page works.
-16. Documentation page works without damaging code blocks.
-17. Reader Mode opens.
-18. Reader Mode extracts title and article content.
-19. Reader Mode progress bar works.
-20. Reader Mode controls work.
-21. Settings persist after reload.
-22. Presets apply correctly.
-23. Allowlist/blocklist works.
-24. Unsupported pages show a friendly message.
-25. No network requests are made for page content.
-26. Local text-based PDFs open in Reader Mode.
-27. Local PDFs show a useful file access message if Chrome file URL access is disabled.
-28. Instagram-style captions and longer comments receive anchors without transforming post buttons or navigation.
-29. Local TXT, Markdown, HTML text, DOCX, and basic XLSX files open in Reader Mode.
-
-## Known Limitations
-
-- Reader Mode uses a lightweight extraction approach, so some complex sites may need selected text fallback.
-- Social feed support is conservative. Very short captions, usernames, counts, and toolbar labels are intentionally skipped.
-- PDF Reader Mode supports local text-based PDFs only. Scanned, image-only, and remote web PDFs need future support.
-- XLSX support is a readable sheet text/table view, not spreadsheet editing.
-- Inline Focus Mode cannot modify Chrome's built-in PDF viewer.
-- EPUB, mobile, Safari, and cloud sync are outside this MVP.
-- Chrome restricted pages cannot run extension content scripts.
-- Local file pages require Chrome file URL access permission.
-
-## Roadmap
-
-- Better extraction heuristics.
-- Import and export settings.
-- Per-site typography overrides.
-- Optional keyboard shortcuts.
-- More reader themes.
-- Optional cloud features only with clear opt-in.
-
-## Developer Notes
-
-The extension uses vanilla JavaScript, HTML, and CSS with no build step. Content scripts do safe text-node replacement using DOM APIs and keep an in-memory registry for restoration. Settings are stored with `chrome.storage.local`.
-
-Release-candidate support includes local Office file parsing through browser-local ZIP/XML extraction. Office files are not uploaded anywhere.
-
-Run release checks:
-
-```powershell
-node .\tests\run-tests.mjs
-```
-
-Create a Chrome Web Store upload ZIP:
-
-```powershell
-.\scripts\package.ps1
-```
-
-Core transformation examples:
-
-- `reading` becomes `<strong class="ar-anchor">rea</strong>ding`
-- `customizable` becomes `<strong class="ar-anchor">custo</strong>mizable`
-- `email@example.com` remains unchanged
-- `https://example.com` remains unchanged
-- `2026` remains unchanged when number skipping is enabled
+A default anchor turns `reading` into `<strong class="ar-anchor">rea</strong>ding`. Unicode segmentation keeps graphemes intact. Connected Arabic and Syriac words are left unchanged.

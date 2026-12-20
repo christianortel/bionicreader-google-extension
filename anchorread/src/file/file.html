@@ -1,29 +1,40 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>AnchorRead File Import</title>
-    <link rel="stylesheet" href="file.css">
-  </head>
-  <body>
-    <main class="file-shell">
-      <header>
-        <div class="brand-mark" aria-hidden="true">A</div>
-        <div>
-          <h1>Open Local File</h1>
-          <p>Import a supported file into Reader Mode. Processing stays local in your browser.</p>
-        </div>
-      </header>
-
-      <section class="drop-panel">
-        <label for="fileInput">Choose a file</label>
-        <input id="fileInput" type="file" accept=".txt,.md,.markdown,.html,.htm,.docx,.xlsx,text/plain,text/markdown,text/html,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
-        <p class="hint">Supported for this release candidate: TXT, Markdown, HTML text, DOCX, and basic XLSX sheet text.</p>
-      </section>
-
-      <section class="status" id="status" role="status" aria-live="polite">No file selected.</section>
-    </main>
-    <script type="module" src="file.js"></script>
-  </body>
+<head>
+  <meta charset="utf-8">
+  <title>Open in AnchorRead</title>
+  <link rel="stylesheet" href="../shared/ui.css">
+  <link rel="stylesheet" href="file.css">
+</head>
+<body>
+  <header class="row between">
+    <div class="brand"><img src="../../assets/icons/icon48.png" alt="">AnchorRead</div>
+    <button id="settings" class="quiet" data-icon="settings">Settings</button>
+  </header>
+  <main>
+    <h1>Open in Reader</h1>
+    <div class="row tabs">
+      <button id="choose" aria-pressed="true" data-icon="folder-open">Local file</button>
+      <button id="paste" aria-pressed="false" data-icon="clipboard-type">Paste text</button>
+    </div>
+    <section id="drop">
+      <span data-icon="file-up"></span>
+      <h2>Drop a document here</h2>
+      <p>PDF, DOCX, XLSX, CSV, TSV, TXT, Markdown or HTML</p>
+      <input hidden id="fileInput" type="file" aria-label="Choose a document" accept=".pdf,.txt,.md,.markdown,.html,.htm,.docx,.xlsx,.csv,.tsv">
+      <button id="browse" class="primary" data-icon="folder-open">Choose file</button>
+      <small>Up to 25 MB &middot; Text-based documents</small>
+    </section>
+    <section id="textPanel" hidden>
+      <textarea id="text" maxlength="400000" placeholder="Paste a passage here" aria-label="Text to read"></textarea>
+      <div class="row between"><output for="text" id="count">0 words</output>
+        <button id="read" class="primary" data-icon="book-open" disabled>Open Reader</button>
+      </div>
+    </section>
+    <p id="status" role="status"></p>
+    <footer class="row" data-icon="shield-check">Processed locally in your browser.</footer>
+  </main>
+  <script src="../../vendor/papaparse.min.js"></script>
+  <script type="module" src="file.js"></script>
+</body>
 </html>

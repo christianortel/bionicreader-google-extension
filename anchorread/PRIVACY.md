@@ -1,38 +1,27 @@
-# AnchorRead Privacy
+# AnchorRead privacy policy
 
-AnchorRead is designed as a local-first Chrome Extension.
+This policy describes AnchorRead 1.1.0. AnchorRead helps you read webpages, selections and local documents. No account is required.
 
-## What AnchorRead Does Not Collect
+## What happens on your device
 
-- No account is required.
-- No analytics are included.
-- No page text is collected.
-- No browsing history is collected.
-- No remote processing is used.
-- No data is sold.
+The extension checks page context and settings to determine whether reading tools are available and whether a site rule applies. Focus Mode formats eligible text on the current page. If you enable automatic formatting, the extension can do this on matching pages as you browse.
 
-## Local Storage
+Reader Mode processes the passage, article, local file or text you choose. It may use the page title, author, web address or local filename to label the reading view and return you to the source. Processing happens in your browser. The extension does not upload your documents, selections, page text or browsing activity. It does not send telemetry, run analytics, serve ads or sell data.
 
-AnchorRead stores settings locally in Chrome using `chrome.storage.local`.
+## Access and retention
 
-Stored local data may include:
+- The extension runs on supported HTTP and HTTPS pages for reading and site rules. Direct access to a local PDF tab depends on Chrome's file access setting. The file picker works without granting access to all local files.
+- A selection menu sends the text you choose to the extension's own Reader. Pasting is manual. Copying clean text writes to the system clipboard only when you request it.
+- Chrome local extension storage holds preferences, presets and site rules on your device until reset or removal. AnchorRead does not sync these settings or keep a browsing history.
+- Each Reader tab holds a separate copy of its content and source information in Chrome session storage. It is cleared when the tab closes, the extension is reloaded, disabled or updated, or Chrome restarts. An update from 1.0 removes the previous stored document. Clear Reader sessions in Settings removes the session copies. Close any open Reader tabs to clear the rendered text from view.
+- Reader omits remote images. Following an external link or returning to a source page can load that website normally. Browser history, clipboard history and data handled by websites are subject to your browser, device and site settings.
 
-- Reading and typography settings.
-- Preset choice.
-- Site allowlist and blocklist rules.
-- Temporary Reader Mode payload for the page you choose to open in Reader Mode.
-- Temporary Reader Mode payload for a local file you choose to import.
+## Your choices
 
-The temporary Reader Mode payload is used so the extension page can display extracted content. It stays in local extension storage and is not sent to a server.
+Turn Focus off from the popup. Under Settings, change site rules or reset preferences. Use Privacy & reset to clear stored Reader sessions. Removing AnchorRead through Chrome clears its extension storage.
 
-## Limited Use
+## Limited use
 
-AnchorRead uses page text, selected text, and imported local file text only to provide the user-facing reading features described in the extension. AnchorRead does not use this information for advertising, profiling, analytics, resale, or transfer to third parties.
+AnchorRead uses information only for the reading features described above. It does not transfer user data to third parties for sale, advertising, profiling, credit decisions or other unrelated purposes. Any future optional cloud processing would require explicit opt-in.
 
-## Clearing Local Data
-
-You can clear local extension data through Chrome by removing the extension or clearing site and extension storage from Chrome settings.
-
-## Future Features
-
-Future optional cloud features, if ever added, must require clear opt-in.
+Privacy questions can be raised through [project support](https://github.com/christianortel/bionicreader-google-extension/issues). Avoid posting personal text, file paths or sensitive URLs in public issues.

@@ -1,0 +1,10 @@
+{
+  "dependencies": {
+    "@mozilla/readability": "0.6.0",
+    "fflate": "0.8.4",
+    "lucide-static": "1.94.0",
+    "papaparse": "5.7.2",
+    "pdfjs-dist": "6.5.438",
+    "playwright": "1.62.0"
+  }
+}

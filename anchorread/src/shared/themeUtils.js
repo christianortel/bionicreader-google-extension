@@ -3,7 +3,7 @@ export function getFontFamilyValue(fontFamily) {
     case "serif":
       return "Georgia, Cambria, 'Times New Roman', Times, serif";
     case "sans":
-      return "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif";
+      return "Arial, Helvetica, sans-serif";
     case "mono":
       return "'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace";
     case "dyslexia_friendly_stack":
@@ -15,9 +15,10 @@ export function getFontFamilyValue(fontFamily) {
 }
 
 export function applyReaderTheme(root, settings) {
-  root.style.setProperty("--ar-reader-font-size", `${settings.fontSize}px`);
-  root.style.setProperty("--ar-reader-line-height", String(settings.lineHeight));
-  root.style.setProperty("--ar-reader-width", `${settings.maxWidth}px`);
-  root.style.setProperty("--ar-reader-font-family", getFontFamilyValue(settings.fontFamily));
-  root.dataset.theme = settings.theme === "dark" ? "dark" : "light";
+  root.style.setProperty("--ar-anchor-weight", settings.boldWeight);
+  root.style.setProperty("--reader-font-size", `${settings.fontSize}px`);
+  root.style.setProperty("--reader-line-height", String(settings.lineHeight));
+  root.style.setProperty("--reader-width", `${settings.maxWidth}px`);
+  root.style.setProperty("--reader-font-family", getFontFamilyValue(settings.fontFamily));
+  root.dataset.theme = settings.theme;
 }

@@ -1,86 +1,58 @@
 import { defaultSettings } from "./defaults.js";
 import { applyPresetToSettings } from "./presets.js";
-import { SETTINGS_KEY, TEMP_READER_PAYLOAD_KEY } from "./constants.js";
+import { SETTINGS_KEY, READER_PAGE, MAX_TEXT } from "./constants.js";
 import { normalizeDomain } from "./urlUtils.js";
 
-function storageGet(keys) {
-  return new Promise((resolve) => chrome.storage.local.get(keys, resolve));
-}
-
-function storageSet(items) {
-  return new Promise((resolve) => chrome.storage.local.set(items, resolve));
-}
-
-function storageRemove(keys) {
-  return new Promise((resolve) => chrome.storage.local.remove(keys, resolve));
-}
-
 export async function getSettings() {
-  const result = await storageGet(SETTINGS_KEY);
-  return {
-    ...defaultSettings,
-    ...(result[SETTINGS_KEY] || {})
-  };
+  const data = await chrome.storage.local.get(SETTINGS_KEY);
+  return globalThis.AnchorReadCore.readSettings(data[SETTINGS_KEY]);
 }
 
-export async function saveSettings(partialSettings) {
-  const current = await getSettings();
-  const next = {
-    ...current,
-    ...partialSettings
-  };
-  await storageSet({ [SETTINGS_KEY]: next });
-  return next;
+function changeSettings(update) {
+  return navigator.locks.request(SETTINGS_KEY, async () => {
+    const next = update(await getSettings());
+    await chrome.storage.local.set({[SETTINGS_KEY]:next});
+    return next;
+  });
 }
 
-export async function resetSettings() {
-  await storageSet({ [SETTINGS_KEY]: { ...defaultSettings } });
-  return { ...defaultSettings };
+export const saveSettings = partial => changeSettings(current => ({...current, ...partial}));
+export const resetSettings = () => changeSettings(() => ({...defaultSettings}));
+export const applyPreset = key => changeSettings(current => applyPresetToSettings(current, key));
+
+export function setSiteRule(input, rule) {
+  const name = normalizeDomain(input);
+  if (!name) throw new Error("Enter a valid domain, such as example.com.");
+  return changeSettings(current => {
+    for (const key of ["allowlist", "blocklist"]) {
+      current[key] = current[key].filter(domain => domain !== name);
+      if (key === rule) current[key].push(name);
+      current[key].sort();
+    }
+    return current;
+  });
 }
 
-export async function applyPreset(presetKey) {
-  const current = await getSettings();
-  const next = applyPresetToSettings(current, presetKey);
-  await storageSet({ [SETTINGS_KEY]: next });
-  return next;
+export const readerKey = id => "reader-" + id;
+
+export async function openReader(payload, currentTab = false) {
+  if (!payload.plainText?.trim()) throw new Error("No readable text found. Try selecting a passage.");
+  if (payload.plainText.length > MAX_TEXT || payload.contentHtml?.length > 1800000) {
+    throw new Error("This document is too long. Try a shorter selection or split the file.");
+  }
+  const tab = currentTab ? await chrome.tabs.getCurrent() : await chrome.tabs.create({url:"about:blank", active:false});
+  const key = readerKey(tab.id);
+  try {
+    await chrome.storage.session.set({[key]:payload});
+    await chrome.tabs.update(tab.id, {url:chrome.runtime.getURL(READER_PAGE), active:true});
+  } catch {
+    await chrome.storage.session.remove(key);
+    if (!currentTab) await chrome.tabs.remove(tab.id).catch(() => {});
+    throw new Error("Reader could not open. Close unused Reader tabs and try again.");
+  }
 }
 
 export async function getTemporaryReaderPayload() {
-  const result = await storageGet(TEMP_READER_PAYLOAD_KEY);
-  return result[TEMP_READER_PAYLOAD_KEY] || null;
-}
-
-export async function saveTemporaryReaderPayload(payload) {
-  await storageSet({ [TEMP_READER_PAYLOAD_KEY]: payload });
-  return payload;
-}
-
-export async function clearTemporaryReaderPayload() {
-  await storageRemove(TEMP_READER_PAYLOAD_KEY);
-}
-
-async function updateDomainList(listName, domain, shouldAdd) {
-  const settings = await getSettings();
-  const normalized = normalizeDomain(domain);
-  if (!normalized) return settings;
-  const existing = new Set(settings[listName] || []);
-  if (shouldAdd) existing.add(normalized);
-  else existing.delete(normalized);
-  return saveSettings({ [listName]: Array.from(existing).sort() });
-}
-
-export function addDomainToAllowlist(domain) {
-  return updateDomainList("allowlist", domain, true);
-}
-
-export function addDomainToBlocklist(domain) {
-  return updateDomainList("blocklist", domain, true);
-}
-
-export function removeDomainFromAllowlist(domain) {
-  return updateDomainList("allowlist", domain, false);
-}
-
-export function removeDomainFromBlocklist(domain) {
-  return updateDomainList("blocklist", domain, false);
+  const key = readerKey((await chrome.tabs.getCurrent()).id);
+  return (await chrome.storage.session.get(key))[key];
 }

@@ -1,110 +1,45 @@
-function readUint16(view, offset) {
-  return view.getUint16(offset, true);
-}
-
-function readUint32(view, offset) {
-  return view.getUint32(offset, true);
-}
-
-function decodeUtf8(bytes) {
-  return new TextDecoder("utf-8").decode(bytes);
-}
-
-function findEndOfCentralDirectory(bytes) {
-  const minOffset = Math.max(0, bytes.length - 65557);
-  for (let offset = bytes.length - 22; offset >= minOffset; offset -= 1) {
-    if (
-      bytes[offset] === 0x50 &&
-      bytes[offset + 1] === 0x4b &&
-      bytes[offset + 2] === 0x05 &&
-      bytes[offset + 3] === 0x06
-    ) {
-      return offset;
-    }
-  }
-  throw new Error("Unsupported or invalid ZIP file.");
-}
-
-async function inflateRaw(bytes) {
-  if (!("DecompressionStream" in globalThis)) {
-    throw new Error("This Chrome version does not support local Office file decompression.");
-  }
-
-  const formats = ["deflate-raw", "deflate"];
-  let lastError = null;
-  for (const format of formats) {
-    try {
-      const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream(format));
-      return new Uint8Array(await new Response(stream).arrayBuffer());
-    } catch (error) {
-      lastError = error;
-    }
-  }
-  throw lastError || new Error("Could not decompress ZIP entry.");
-}
-
-export async function readZipEntries(arrayBuffer) {
-  const bytes = new Uint8Array(arrayBuffer);
-  const view = new DataView(arrayBuffer);
-  const eocdOffset = findEndOfCentralDirectory(bytes);
-  const totalEntries = readUint16(view, eocdOffset + 10);
-  const centralDirectoryOffset = readUint32(view, eocdOffset + 16);
+const invalid = () => new Error("Invalid or protected document. Choose an unlocked Office file.");
+const limit = () => new Error("This document is too large. Try a smaller file.");
+export async function readZipEntries(buffer) {
+  const view = new DataView(buffer);
+  const u16 = offset => view.getUint16(offset, true);
+  const u32 = offset => view.getUint32(offset, true);
+  const decoder = new TextDecoder();
+  let end = buffer.byteLength - 22;
+  while (end >= Math.max(0, buffer.byteLength - 65557) && u32(end) !== 0x06054b50) end--;
+  if (end < Math.max(0, buffer.byteLength - 65557)) throw invalid();
+  const count = u16(end+10);
+  let offset = u32(end+16);
+  if (count > 5000) throw limit();
+  let budget = 24000000;
   const entries = new Map();
-  let offset = centralDirectoryOffset;
-
-  for (let index = 0; index < totalEntries; index += 1) {
-    if (readUint32(view, offset) !== 0x02014b50) break;
-
-    const method = readUint16(view, offset + 10);
-    const compressedSize = readUint32(view, offset + 20);
-    const uncompressedSize = readUint32(view, offset + 24);
-    const nameLength = readUint16(view, offset + 28);
-    const extraLength = readUint16(view, offset + 30);
-    const commentLength = readUint16(view, offset + 32);
-    const localHeaderOffset = readUint32(view, offset + 42);
-    const name = decodeUtf8(bytes.slice(offset + 46, offset + 46 + nameLength));
-
-    entries.set(name, {
-      name,
-      method,
-      compressedSize,
-      uncompressedSize,
-      localHeaderOffset
-    });
-
-    offset += 46 + nameLength + extraLength + commentLength;
-  }
-
-  async function getBytes(name) {
-    const entry = entries.get(name);
-    if (!entry) return null;
-
-    const localOffset = entry.localHeaderOffset;
-    if (readUint32(view, localOffset) !== 0x04034b50) {
-      throw new Error(`Invalid ZIP local header for ${name}.`);
-    }
-
-    const nameLength = readUint16(view, localOffset + 26);
-    const extraLength = readUint16(view, localOffset + 28);
-    const dataOffset = localOffset + 30 + nameLength + extraLength;
-    const compressed = bytes.slice(dataOffset, dataOffset + entry.compressedSize);
-
-    if (entry.method === 0) return compressed;
-    if (entry.method === 8) return inflateRaw(compressed);
-    throw new Error(`Unsupported ZIP compression method ${entry.method}.`);
+  for (let index = 0; index < count; index++) {
+    if (offset + 46 > end || u32(offset) !== 0x02014b50 || (u16(offset+8) & 1)) throw invalid();
+    const size = u16(offset+28);
+    const name = decoder.decode(buffer.slice(offset+46, offset+46+size));
+    entries.set(name,{method:u16(offset+10), packed:u32(offset+20), length:u32(offset+24), header:u32(offset+42)});
+    offset += 46 + size + u16(offset+30) + u16(offset+32);
   }
 
   async function getText(name) {
-    const entryBytes = await getBytes(name);
-    return entryBytes ? decodeUtf8(entryBytes) : null;
+    if (!entries.has(name)) return null;
+    const {method, packed, length, header} = entries.get(name);
+    if (length > 12000000 || length > budget) throw limit();
+    if (header + 30 > end || u32(header) !== 0x04034b50 || ![0,8].includes(method)) throw invalid();
+    const start = header + 30 + u16(header+26) + u16(header+28);
+    if (start + packed > end) throw invalid();
+    budget -= length;
+    let stream = new Blob([buffer.slice(start,start+packed)]).stream();
+    if (method === 8) stream = stream.pipeThrough(new DecompressionStream("deflate-raw"));
+    const bytes = new Uint8Array(length);
+    let cursor = 0;
+    for await (const part of stream) {
+      if (cursor + part.length > length) throw invalid();
+      bytes.set(part,cursor);
+      cursor += part.length;
+    }
+    if (cursor !== length) throw invalid();
+    return decoder.decode(bytes);
   }
-
-  return {
-    names: Array.from(entries.keys()),
-    has(name) {
-      return entries.has(name);
-    },
-    getBytes,
-    getText
-  };
+  return {getText};
 }

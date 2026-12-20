@@ -1,258 +1,99 @@
-import { MESSAGE_TYPES, UNSUPPORTED_PAGE_MESSAGE } from "../shared/constants.js";
-import { extractPdfReaderPayload } from "../shared/pdfTextExtractor.js";
-import { presets } from "../shared/presets.js";
-import { applyPreset, getSettings, saveSettings, saveTemporaryReaderPayload } from "../shared/storage.js";
-import { domainMatchesRule, getDomainFromUrl, isPdfUrl, isUnsupportedUrl } from "../shared/urlUtils.js";
+import { byId as $, icons, presetMenu, rangeLabel, openImport, handleErrors } from "../shared/ui.js";
+import { UNSUPPORTED_PAGE_MESSAGE } from "../shared/constants.js";
+import { applyPreset, getSettings, saveSettings, setSiteRule, openReader } from "../shared/storage.js";
+import { isPdfUrl, isUnsupportedUrl } from "../shared/urlUtils.js";
+import { createAnchoredFragment } from "../shared/textUtils.js";
+import { localPdf } from "../shared/pdfTextExtractor.js";
 
-const elements = {
-  statusDot: document.getElementById("statusDot"),
-  statusText: document.getElementById("statusText"),
-  toggleFocus: document.getElementById("toggleFocus"),
-  openReader: document.getElementById("openReader"),
-  openFile: document.getElementById("openFile"),
-  preset: document.getElementById("preset"),
-  anchorStrength: document.getElementById("anchorStrength"),
-  anchorStrengthValue: document.getElementById("anchorStrengthValue"),
-  fontSize: document.getElementById("fontSize"),
-  lineHeight: document.getElementById("lineHeight"),
-  siteDomain: document.getElementById("siteDomain"),
-  alwaysEnable: document.getElementById("alwaysEnable"),
-  neverEnable: document.getElementById("neverEnable"),
-  openOptions: document.getElementById("openOptions")
+let tab, settings, state = {};
+const send = type => chrome.tabs.sendMessage(tab.id,{type});
+function notice(text) {
+  $("notice").hidden = !text;
+  $("notice").textContent = text;
+}
+
+function preview() {
+  $("strength").textContent = rangeLabel($("anchorStrength"));
+  $("preview").style.setProperty("--ar-anchor-weight", settings.boldWeight);
+  $("preview").replaceChildren(createAnchoredFragment(document,
+    "A quiet moment to follow each word, one line at a time.", {...settings, anchorStrength:Number($("anchorStrength").value)}));
+}
+
+function renderSettings(next) {
+  settings = next;
+  document.documentElement.dataset.theme = settings.theme;
+  for (const id of ["preset","fontSize","lineHeight","anchorStrength"]) $(id).value = next[id];
+  $("openReader").classList.toggle("primary",next.readerModePreferred || state.pdf || !!state.selection);
+  preview();
+}
+
+function renderPage() {
+  const {active, supported, pdf, domain, rule, match, selection} = state;
+  const blocked = rule === "blocklist";
+  const local = tab?.url?.startsWith("file:");
+  $("toggleFocus").disabled = !supported || blocked || pdf;
+  $("toggleFocus").setAttribute("aria-pressed", String(!!active));
+  $("statusText").textContent = pdf ? "PDF" : !supported ? "Unavailable" : blocked ? "Blocked" : active ? "On" : "Off";
+  $("site").hidden = !domain || !supported || pdf;
+  $("domain").textContent = domain || "";
+  $("rule").value = match === domain ? rule : "default";
+  $("openReader").disabled = !supported && !pdf;
+  $("openReader").querySelector("span").textContent = selection ? "Read selection" : pdf ? (local ? "Read PDF" : "Choose PDF") : "Reader Mode";
+  $("openReader").classList.toggle("primary",settings.readerModePreferred || !!pdf || !!selection);
+  notice(pdf ? (local ? "Local PDF. Open it in Reader or choose the file directly." : "Download this PDF, then choose the saved file to read it locally.") :
+    !supported ? UNSUPPORTED_PAGE_MESSAGE + " You can still open a file or paste text." :
+    match && match !== domain ? "Inheriting the rule for " + match + "." :
+    active && !state.busy && !state.count ? "No matching text yet. Try Broad coverage in Settings or select a passage." : "");
+}
+
+async function refresh(type = "state") {
+  if (isPdfUrl(tab?.url)) state = {pdf:true};
+  else if (tab?.id && (!tab.url || !isUnsupportedUrl(tab.url))) {
+    state = await send(type).then(r => r.state || {}).catch(() => ({}));
+  }
+  renderPage();
+  if (state.busy) setTimeout(() => refresh(),350);
+}
+
+icons();
+handleErrors($("notice"));
+presetMenu($("preset"));
+$("openFile").onclick = () => openImport();
+$("paste").onclick = () => openImport("#paste");
+$("settings").onclick = $("openOptions").onclick = () => chrome.runtime.openOptionsPage();
+[tab] = await chrome.tabs.query({active:true,currentWindow:true});
+renderSettings(await getSettings());
+await refresh();
+
+$("toggleFocus").onclick = async () => {
+  $("toggleFocus").disabled = true;
+  await refresh("toggle");
 };
-
-let activeTab = null;
-let settings = null;
-let pageState = { supported: false, active: false, blocked: false, domain: "", pdf: false };
-
-function queryActiveTab() {
-  return new Promise((resolve) => {
-    chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) => resolve(tab || null));
-  });
-}
-
-function sendToTab(type, payload = {}) {
-  return new Promise((resolve) => {
-    if (!activeTab?.id) {
-      resolve({ ok: false, error: UNSUPPORTED_PAGE_MESSAGE });
-      return;
+$("openReader").onclick = async () => {
+  $("openReader").disabled = true;
+  try {
+    if (state.pdf && (!tab.url.startsWith("file:") || !await chrome.extension.isAllowedFileSchemeAccess())) {
+      return await openImport();
     }
-    chrome.tabs.sendMessage(activeTab.id, { type, ...payload }, (response) => {
-      if (chrome.runtime.lastError) {
-        resolve({ ok: false, error: UNSUPPORTED_PAGE_MESSAGE });
-        return;
-      }
-      resolve(response || { ok: false, error: UNSUPPORTED_PAGE_MESSAGE });
-    });
-  });
-}
-
-function populatePresets() {
-  elements.preset.replaceChildren(
-    ...Object.entries(presets).map(([key, preset]) => {
-      const option = document.createElement("option");
-      option.value = key;
-      option.textContent = preset.label;
-      return option;
-    })
-  );
-}
-
-function setDisabled(disabled) {
-  [
-    elements.toggleFocus,
-    elements.openReader,
-    elements.openFile,
-    elements.preset,
-    elements.anchorStrength,
-    elements.fontSize,
-    elements.lineHeight,
-    elements.alwaysEnable,
-    elements.neverEnable
-  ].forEach((element) => {
-    element.disabled = disabled;
-  });
-}
-
-function renderControls() {
-  elements.preset.value = settings.preset;
-  elements.anchorStrength.value = settings.anchorStrength;
-  elements.anchorStrengthValue.textContent = `${Math.round(settings.anchorStrength * 100)}%`;
-  elements.fontSize.value = settings.fontSize;
-  elements.lineHeight.value = settings.lineHeight;
-}
-
-function renderState() {
-  elements.statusDot.className = "status-dot";
-  elements.siteDomain.textContent = pageState.domain || "This site";
-
-  if (!pageState.supported) {
-    elements.statusText.textContent = UNSUPPORTED_PAGE_MESSAGE;
-    elements.toggleFocus.textContent = "Enable Focus Mode";
-    setDisabled(true);
-    elements.openOptions.disabled = false;
-    elements.openFile.disabled = false;
-    return;
+    const data = state.pdf ? {payload:await localPdf(tab.url)} : await send("extract");
+    if (!data.payload) return notice(data.error || "Select a passage or paste text into Reader.");
+    await openReader({...data.payload, sourceTabId:tab.id});
+  } catch (error) {
+    notice(state.pdf ? "Could not read this PDF. Try Open file with an unlocked text PDF." :
+      error.message.includes("Could not establish") ? "Refresh this tab and try again." : error.message);
+  } finally {
+    $("openReader").disabled = false;
   }
-
-  setDisabled(false);
-  if (pageState.pdf) {
-    elements.statusDot.classList.add("active");
-    elements.statusText.textContent = "PDF detected. Reader Mode is available for local files.";
-    elements.toggleFocus.disabled = true;
-    elements.toggleFocus.textContent = "Focus Mode unavailable for PDFs";
-    elements.alwaysEnable.disabled = true;
-    elements.neverEnable.disabled = true;
-    return;
-  }
-
-  if (pageState.blocked) {
-    elements.statusDot.classList.add("blocked");
-    elements.statusText.textContent = "Blocked on this site";
-    elements.toggleFocus.disabled = true;
-    elements.toggleFocus.textContent = "Enable Focus Mode";
-    return;
-  }
-
-  if (pageState.active) {
-    elements.statusDot.classList.add("active");
-    elements.statusText.textContent = "Focus Mode active";
-    elements.toggleFocus.textContent = "Disable Focus Mode";
-  } else {
-    elements.statusText.textContent = "Off on this page";
-    elements.toggleFocus.textContent = "Enable Focus Mode";
-  }
-}
-
-async function refreshPageState() {
-  if (activeTab?.url && isPdfUrl(activeTab.url)) {
-    pageState = {
-      supported: true,
-      active: false,
-      blocked: false,
-      domain: getDomainFromUrl(activeTab.url) || "Local PDF",
-      pdf: true
-    };
-    renderState();
-    return;
-  }
-
-  if (!activeTab || isUnsupportedUrl(activeTab.url)) {
-    pageState = {
-      supported: false,
-      active: false,
-      blocked: false,
-      domain: getDomainFromUrl(activeTab?.url || ""),
-      pdf: false
-    };
-    renderState();
-    return;
-  }
-
-  const response = await sendToTab(MESSAGE_TYPES.GET_PAGE_STATE, { settings });
-  pageState = response.ok ? response.state : {
-    supported: false,
-    active: false,
-    blocked: false,
-    domain: getDomainFromUrl(activeTab.url),
-    pdf: false
+};
+$("rule").onchange = async () => {
+  renderSettings(await setSiteRule(state.domain,$("rule").value));
+  await refresh();
+};
+$("preset").onchange = async () => renderSettings(await applyPreset($("preset").value));
+$("anchorStrength").oninput = preview;
+for (const id of ["anchorStrength","fontSize","lineHeight"]) {
+  $(id).onchange = async () => {
+    if ($(id).value && $(id).validity.valid) renderSettings(await saveSettings({[id]:Number($(id).value)}));
+    else $(id).value = settings[id];
   };
-  renderState();
 }
-
-async function persistAndMaybeUpdate(partial) {
-  settings = await saveSettings(partial);
-  renderControls();
-  if (pageState.active) {
-    const response = await sendToTab(MESSAGE_TYPES.UPDATE_INLINE_SETTINGS, { settings });
-    if (response.ok) pageState = response.state;
-    renderState();
-  }
-}
-
-async function toggleFocus() {
-  if (!pageState.supported || pageState.blocked) return;
-  const nextEnabled = !pageState.active;
-  settings = await saveSettings({
-    extensionEnabled: nextEnabled || settings.extensionEnabled,
-    inlineModeEnabled: nextEnabled
-  });
-  const response = await sendToTab(nextEnabled ? MESSAGE_TYPES.ENABLE_INLINE : MESSAGE_TYPES.DISABLE_INLINE, { settings });
-  if (response.ok) pageState = response.state;
-  renderState();
-}
-
-async function openReaderMode() {
-  if (pageState.pdf) {
-    try {
-      elements.openReader.disabled = true;
-      elements.openReader.textContent = "Extracting PDF...";
-      const payload = await extractPdfReaderPayload(activeTab.url);
-      await saveTemporaryReaderPayload(payload);
-      chrome.runtime.sendMessage({ type: MESSAGE_TYPES.OPEN_READER });
-    } catch (error) {
-      elements.statusDot.className = "status-dot blocked";
-      elements.statusText.textContent = error.message || "Reader Mode could not extract this PDF.";
-    } finally {
-      elements.openReader.disabled = false;
-      elements.openReader.textContent = "Open Reader Mode";
-    }
-    return;
-  }
-
-  const extracted = await sendToTab(MESSAGE_TYPES.EXTRACT_READER_PAYLOAD);
-  if (!extracted.ok) {
-    elements.statusDot.className = "status-dot blocked";
-    elements.statusText.textContent = extracted.error || "Reader Mode could not extract this page.";
-    return;
-  }
-  await saveTemporaryReaderPayload(extracted.payload);
-  chrome.runtime.sendMessage({ type: MESSAGE_TYPES.OPEN_READER });
-}
-
-async function setAlwaysEnabled() {
-  const domain = pageState.domain;
-  const allowlist = Array.from(new Set([...(settings.allowlist || []), domain])).sort();
-  const blocklist = (settings.blocklist || []).filter((item) => !domainMatchesRule(domain, [item]));
-  settings = await saveSettings({ allowlist, blocklist, extensionEnabled: true, inlineModeEnabled: true });
-  const response = await sendToTab(MESSAGE_TYPES.ENABLE_INLINE, { settings });
-  if (response.ok) pageState = response.state;
-  renderState();
-}
-
-async function setNeverEnabled() {
-  const domain = pageState.domain;
-  const blocklist = Array.from(new Set([...(settings.blocklist || []), domain])).sort();
-  const allowlist = (settings.allowlist || []).filter((item) => !domainMatchesRule(domain, [item]));
-  settings = await saveSettings({ allowlist, blocklist, inlineModeEnabled: false });
-  await sendToTab(MESSAGE_TYPES.DISABLE_INLINE, { settings });
-  await refreshPageState();
-}
-
-elements.toggleFocus.addEventListener("click", toggleFocus);
-elements.openReader.addEventListener("click", openReaderMode);
-elements.openFile.addEventListener("click", () => {
-  chrome.tabs.create({ url: chrome.runtime.getURL("src/file/file.html") });
-});
-elements.openOptions.addEventListener("click", () => chrome.runtime.openOptionsPage());
-elements.alwaysEnable.addEventListener("click", setAlwaysEnabled);
-elements.neverEnable.addEventListener("click", setNeverEnabled);
-elements.preset.addEventListener("change", async () => {
-  settings = await applyPreset(elements.preset.value);
-  renderControls();
-  await persistAndMaybeUpdate(settings);
-});
-elements.anchorStrength.addEventListener("input", () => {
-  elements.anchorStrengthValue.textContent = `${Math.round(Number(elements.anchorStrength.value) * 100)}%`;
-});
-elements.anchorStrength.addEventListener("change", () => persistAndMaybeUpdate({ anchorStrength: Number(elements.anchorStrength.value) }));
-elements.fontSize.addEventListener("change", () => persistAndMaybeUpdate({ fontSize: Number(elements.fontSize.value) }));
-elements.lineHeight.addEventListener("change", () => persistAndMaybeUpdate({ lineHeight: Number(elements.lineHeight.value) }));
-
-(async function init() {
-  populatePresets();
-  settings = await getSettings();
-  activeTab = await queryActiveTab();
-  renderControls();
-  await refreshPageState();
-})();

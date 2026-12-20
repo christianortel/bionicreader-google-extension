@@ -1,60 +1,29 @@
-# AnchorRead Chrome Extension
+# AnchorRead
 
-AnchorRead is a privacy-first focus-reading Chrome Extension that makes long web pages feel cleaner, calmer, and easier to follow.
+A privacy-first Chrome extension for reading articles, selected passages, social posts and local documents. It emphasizes word beginnings on the page and offers a separate Reader with adjustable typography.
 
-The extension source lives in [`anchorread/`](anchorread/). The full technical README is here:
+**Version 1.1.0** is prepared for Chrome Web Store review.
 
-[`anchorread/README.md`](anchorread/README.md)
+- [Install and use the extension](anchorread/README.md)
+- [Privacy policy](anchorread/PRIVACY.md)
+- [Submission notes](anchorread/STORE_SUBMISSION.md)
+- [Report an issue](https://github.com/christianortel/bionicreader-google-extension/issues)
 
-## Current Status
+## Try it locally
 
-AnchorRead is a working v1.0.0 release-candidate extension. It currently supports:
+Open `chrome://extensions`, enable Developer mode and choose **Load unpacked**. Select the [anchorread](anchorread/) directory. Pin the book icon, open a new webpage and try Focus Mode. Existing tabs may need refreshing after an update.
 
-- Inline Focus Mode for normal readable webpages.
-- Bold-anchor focus typography with configurable strength.
-- Reader Mode for extracted article content.
-- Social caption/comment support on sites such as Instagram and X.
-- Local text-based PDF Reader Mode.
-- Local file import for TXT, Markdown, HTML text, DOCX, and basic XLSX.
-- Presets, typography controls, themes, progress bar, reading ruler, and site rules.
-- Local-only processing with no backend, no analytics, and no account system.
+## Develop and verify
 
-## Install For Local Testing
-
-1. Open Chrome.
-2. Go to `chrome://extensions`.
-3. Enable Developer Mode.
-4. Click Load unpacked.
-5. Select the `anchorread` folder.
-6. Pin AnchorRead.
-
-## Developer Commands
-
-From the `anchorread` folder:
+The unpacked extension includes its runtime dependencies. For the browser tests and ZIP packaging install the pinned development tools from the repository root.
 
 ```powershell
-node .\tests\run-tests.mjs
+npm ci --prefix tooling --ignore-scripts
+npm --prefix tooling exec -- playwright install chromium
+npm --prefix anchorread test
+npm --prefix anchorread run package
+npm --prefix anchorread run test:browser
+node tooling/artwork.mjs
 ```
 
-Create a Chrome Web Store ZIP:
-
-```powershell
-.\scripts\package.ps1
-```
-
-The generated ZIP is written to `anchorread/dist/` and is ignored by git.
-
-## Privacy
-
-AnchorRead processes readable text locally in the browser. Page content is not sent to a server.
-
-See [`anchorread/PRIVACY.md`](anchorread/PRIVACY.md).
-
-## Store Readiness Notes
-
-Before official Chrome Web Store upload:
-
-- Bump `manifest.json` and `package.json` to `1.0.0`.
-- Run the manual QA checklist in [`anchorread/README.md`](anchorread/README.md).
-- Prepare screenshots and Chrome Web Store listing copy.
-- Use a public privacy policy URL.
+See [developer notes](anchorread/README.md#developer-notes) for browser coverage, live checks and dependency updates.
