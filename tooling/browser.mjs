@@ -206,12 +206,24 @@ try {
   await file.click("#read");
   await file.waitForSelector("article strong");
   assert.equal(await file.locator("article").textContent(),"Private pasted <script> text");
+  // Closing a tab and processing its removal in the service worker are asynchronous.
+  const checkSessions = async expected => {
+    await options.waitForFunction(async count => {
+      const keys = Object.keys(await chrome.storage.session.get());
+      return keys.filter(key => key.startsWith("reader-")).length === count;
+    }, expected, {polling:100, timeout:10000});
+  };
+  await checkSessions(2);
+  await file.close();
+  await checkSessions(1);
   await reader.reload();
   await reader.waitForSelector("article strong");
   assert.match(await reader.locator("article").innerText(),/brass handle/);
+  await reader.close();
+  await checkSessions(0);
   const storage=await worker.evaluate(()=>chrome.storage.local.get());
   assert(!JSON.stringify(storage).includes("Private pasted"));
-  console.log("PASS PDF, DOCX, XLSX, CSV, TSV, MD, TXT, HTML, paste, independent Reader tabs");
+  console.log("PASS PDF, DOCX, XLSX, CSV, TSV, MD, TXT, HTML, paste, independent Reader tabs and session cleanup");
   assert.deepEqual(errors,[]);
   assert.deepEqual(requests.filter(r=>!r.endsWith("/favicon.ico")),[]);
 } finally {
